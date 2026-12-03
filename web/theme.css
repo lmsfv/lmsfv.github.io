@@ -69,6 +69,7 @@ button.sec{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--li
 button.ok{background:var(--ok);color:#06220f}button.warn{background:var(--warn);color:#2a1600}button.bad{background:var(--bad);color:#2a0000}button.sm{padding:4px 9px;font-size:12.5px;border-radius:8px}
 button:disabled{opacity:.45;cursor:not-allowed}
 input,select,textarea{background:rgba(0,0,0,.28);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:14px;font-family:inherit;width:100%;outline:none}
+input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #0b2f22 inset;-webkit-text-fill-color:var(--tx);caret-color:var(--tx);transition:background-color 9999s}
 input:focus,select:focus,textarea:focus{border-color:var(--y);box-shadow:0 0 0 3px rgba(245,211,75,.18)}
 select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f5d34b' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
 input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.85)}

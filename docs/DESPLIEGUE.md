@@ -101,3 +101,11 @@ Supabase guarda copias diarias en el plan gratuito por 7 días. Además, la tabl
 | `supabase/schema.sql` | tablas, roles, seguridad por filas, historial y tiempo real |
 | `netlify.toml` / `vercel.json` | publicación de la carpeta `web` |
 | `seeds/` | datos de arranque (equipos 2026, tarifario) para cargar desde Configuración |
+
+## 6. Diseño: estructura y escena 3D
+- Computadora: barra lateral con íconos (secciones según el rol; candado = solo lectura) y barra
+  superior con el usuario. Teléfono: menú inferior con las cuatro secciones principales y "Más".
+- Escena 3D "estadio de noche" (`web/escena3d.js`, Three.js r128 desde CDN): fondo del ingreso,
+  banner del Tablero y tarjeta principal del portal. Sigue al puntero (o al giro del teléfono en
+  Android), se detiene con *reducir movimiento* activado y, si la librería no carga, queda el fondo
+  plano sin afectar nada. Las tarjetas de indicadores se inclinan al pasar el puntero.
