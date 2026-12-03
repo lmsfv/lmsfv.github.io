@@ -172,8 +172,9 @@ const Store={
     this.uid=session.user.id; this.email=session.user.email||'';
     const {data:p,error}=await this.sb.from('perfiles').select('*').eq('user_id',this.uid).maybeSingle();
     if(error){ console.error(error); }
-    this.perfil=p||{rol:'consulta'}; const rol=this.perfil.rol||'consulta';
+    this.perfil=p||{rol:'pendiente'}; const rol=this.perfil.rol||'pendiente';
     this.isAdmin=rol==='admin'; this.canWrite=rol==='admin'||rol==='operador';
+    if(rol==='pendiente'){ this.ready=true; updatePills(); renderPendiente(); return; }
     const {data:rows,error:e2}=await this.sb.from('documentos').select('col,id,data');
     if(e2){ toast('No se pudieron leer los datos: '+e2.message,true); }
     COLS.forEach(c=>S[c]={}); (rows||[]).forEach(r=>{ if(S[r.col]) S[r.col][r.id]=r.data; });
@@ -185,7 +186,7 @@ const Store={
     }).subscribe();
   },
   async login(email,password){ const {data,error}=await this.sb.auth.signInWithPassword({email,password}); if(error) throw new Error(error.message==='Invalid login credentials'?'Correo o contraseña incorrectos':error.message); await this.afterLogin(data.session); },
-  async signup(email,password,nombre){ const {data,error}=await this.sb.auth.signUp({email,password,options:{data:{nombre}}}); if(error) throw new Error(error.message); if(data.session){ await this.afterLogin(data.session); } else { toast('Cuenta creada. Revisá tu correo para confirmarla y luego iniciá sesión.'); } },
+  async signup(email,password,nombre){ const {data,error}=await this.sb.auth.signUp({email,password,options:{data:{nombre}}}); if(error) throw new Error(error.message); if(data.session){ await this.afterLogin(data.session); } else { toast('Cuenta creada. Iniciá sesión con tu correo y contraseña.'); } },
   async resetPassword(email){ const {error}=await this.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) throw new Error(error.message); toast('Te enviamos un correo para restablecer la contraseña.'); },
   async logout(){ await this.sb.auth.signOut(); },
   async perfiles(){ const {data,error}=await this.sb.from('perfiles').select('*').order('created_at'); if(error) throw new Error(error.message); return data||[]; },
@@ -228,7 +229,7 @@ function updatePills(){
   else if(Store.mode==='supabase'){ m.textContent='● En línea'; m.className='pill ok'; }
   else { m.textContent='● Modo local (solo este navegador)'; m.className='pill warn'; }
   const rol=Store.perfil?Store.perfil.rol:(Store.isAdmin?'admin':(Store.canWrite?'operador':'consulta'));
-  r.textContent=(Store.mode==='supabase'&&!Store.perfil)?'':'Rol: '+({admin:'administrador',operador:'operador',consulta:'consulta',delegado:'delegado'}[rol]||rol);
+  r.textContent=(Store.mode==='supabase'&&!Store.perfil)?'':'Rol: '+({admin:'administrador',operador:'operador',consulta:'consulta',delegado:'delegado',pendiente:'pendiente de aprobación'}[rol]||rol);
   r.style.display=r.textContent?'':'none';
   const ub=document.getElementById('userBox'); if(ub){ ub.innerHTML=Store.mode==='supabase'&&Store.email?`${esc(Store.email)}<button type="button" class="sec" id="btnLogout">Salir</button>`:''; const b=document.getElementById('btnLogout'); if(b) b.onclick=()=>Store.logout(); }
 }
@@ -420,7 +421,7 @@ function currentView(){ const h=(location.hash||'#tablero').slice(1); return VIE
 function renderLogin(){
   updatePills();
   $('#nav').innerHTML='';
-  $('#app').innerHTML=`<div class="login"><h2>LMSFV Gestión</h2><p class="muted">Ingresá con tu correo. Si es tu primera vez, creá tu cuenta; la Junta Directiva asigna el rol.</p>
+  $('#app').innerHTML=`<div class="login"><h2>LMSFV Gestión</h2><p class="muted">Ingresá con tu correo. Si es tu primera vez, creá tu cuenta; la Junta Directiva te asigna el rol antes de que puedas ver los datos.</p>
   <form id="fLogin"><label>Correo</label><input name="email" type="email" required autocomplete="username"><label>Contraseña</label><input name="password" type="password" required minlength="6" autocomplete="current-password"><label id="lblNombre" style="display:none">Nombre y cargo (para crear cuenta)</label><input name="nombre" id="inNombre" style="display:none" placeholder="Ej. Mario Guzmán — Secretario">
   <div class="actions"><button type="submit" id="btnLogin">Entrar</button><button type="button" class="sec" id="btnSignup">Crear cuenta</button><button type="button" class="sec" id="btnReset">Olvidé mi contraseña</button></div><p class="small muted" id="loginMsg"></p></form></div>`;
   const f=$('#fLogin'); let modo='login';
@@ -429,8 +430,16 @@ function renderLogin(){
   $('#btnSignup').onclick=()=>{ if(modo!=='signup'){ modo='signup'; $('#lblNombre').style.display=''; $('#inNombre').style.display=''; $('#btnLogin').textContent='Crear cuenta y entrar'; $('#btnSignup').textContent='Ya tengo cuenta'; } else { modo='login'; $('#lblNombre').style.display='none'; $('#inNombre').style.display='none'; $('#btnLogin').textContent='Entrar'; $('#btnSignup').textContent='Crear cuenta'; } };
   $('#btnReset').onclick=async()=>{ const email=f.email.value; if(!email){ msg('Escribí tu correo primero.'); return; } try{ await Store.resetPassword(email); }catch(err){ msg(err.message); } };
 }
+function renderPendiente(){
+  updatePills();
+  $('#nav').innerHTML='';
+  $('#app').innerHTML=`<div class="login"><h2>LMSFV Gestión</h2><p>Tu cuenta <b>${esc(Store.email)}</b> quedó registrada, pero todavía no tiene acceso.</p><p class="muted">Un administrador (Junta Directiva) debe asignarte un rol en Configuración → Usuarios. Avisale al Secretario o al Tesorero; cuando te lo asignen, volvé a entrar.</p><div class="actions"><button type="button" class="sec" id="btnRecheck">Ya me asignaron rol</button><button type="button" class="sec" id="btnLogout2">Salir</button></div></div>`;
+  $('#btnRecheck').onclick=async()=>{ const {data:{session}}=await Store.sb.auth.getSession(); if(session) await Store.afterLogin(session); };
+  $('#btnLogout2').onclick=()=>Store.logout();
+}
 function renderAll(){
   if(Store.mode==='supabase'&&!Store.perfil){ renderLogin(); return; }
+  if(Store.mode==='supabase'&&Store.perfil.rol==='pendiente'){ renderPendiente(); return; }
   const cur=currentView();
   $('#nav').innerHTML=VIEWS.map(([k,n])=>`<a href="#${k}" class="${k===cur?'on':''}">${n}</a>`).join('');
   const app=$('#app');
@@ -448,7 +457,7 @@ async function renderUsuarios(){
   try{
     const ps=await Store.perfiles(); const eqs=equiposArr();
     box.className='';
-    box.innerHTML=`<table class="tbl"><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Equipo (delegado)</th><th></th></tr>${ps.map(p=>`<tr><td>${esc(p.email||'')}</td><td>${esc(p.nombre||'')}</td><td><select data-rol="${p.user_id}">${['admin','operador','consulta','delegado'].map(r=>`<option value="${r}" ${p.rol===r?'selected':''}>${r}</option>`).join('')}</select></td><td><select data-eq="${p.user_id}"><option value="">—</option>${eqs.map(e=>`<option value="${e.id}" ${p.equipo_id===e.id?'selected':''}>${esc(e.nombre)}</option>`).join('')}</select></td><td><button type="button" class="sec" data-saverol="${p.user_id}" ${p.user_id===Store.uid?'disabled title="No podés cambiar tu propio rol"':''}>Guardar</button></td></tr>`).join('')}</table>`;
+    box.innerHTML=`<table class="tbl"><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Equipo (delegado)</th><th></th></tr>${ps.map(p=>`<tr ${p.rol==='pendiente'?'style="background:#fff7e6"':''}><td>${esc(p.email||'')}${p.rol==='pendiente'?' <span class="chip">nuevo · sin acceso</span>':''}</td><td>${esc(p.nombre||'')}</td><td><select data-rol="${p.user_id}">${['pendiente','admin','operador','consulta','delegado'].map(r=>`<option value="${r}" ${p.rol===r?'selected':''}>${r}</option>`).join('')}</select></td><td><select data-eq="${p.user_id}"><option value="">—</option>${eqs.map(e=>`<option value="${e.id}" ${p.equipo_id===e.id?'selected':''}>${esc(e.nombre)}</option>`).join('')}</select></td><td><button type="button" class="sec" data-saverol="${p.user_id}" ${p.user_id===Store.uid?'disabled title="No podés cambiar tu propio rol"':''}>Guardar</button></td></tr>`).join('')}</table>`;
     box.querySelectorAll('[data-saverol]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.saverol; const rol=box.querySelector(`[data-rol="${id}"]`).value; const eq=box.querySelector(`[data-eq="${id}"]`).value; try{ await Store.setRol(id,rol,eq); toast('Rol actualizado'); await log('Rol de usuario',`${id}: ${rol}${eq?' · '+eqName(eq):''}`); }catch(e){ toast(e.message,true); } });
   }catch(e){ box.textContent='No se pudieron cargar los usuarios: '+e.message; }
 }
@@ -664,7 +673,7 @@ function vConfig(){
   <div class="card"><h3 style="margin-top:0">Liga y temporada</h3><form id="fLiga"><label>Torneo en curso</label><input name="torneo" value="${esc(lg.torneo)}"><label>Temporada (año)</label><input name="temporada" type="number" value="${esc(lg.temporada)}"><div class="actions" style="margin-top:10px"><button type="submit" ${Store.isAdmin?'':'disabled'}>Guardar</button></div></form>
   <h3>Carga masiva de equipos (opcional)</h3><p class="small muted">Para registrar un equipo con todos sus datos (presidente, delegado, contacto, correo, escudo, uniformes) usá <b>Secretaría → "+ Agregar equipo"</b>. Esta carga rápida solo crea los nombres: <code>Nombre; Delegado; Teléfono</code></p><form id="fEqImport"><textarea name="lista" placeholder="Independiente; Mario Guzmán; 3343-7868&#10;Bayer FC; …"></textarea><div class="actions" style="margin-top:8px"><button type="submit" ${Store.isAdmin?'':'disabled'}>Importar equipos</button></div></form>
   <h3>Mantenimiento</h3><div class="row"><button class="sec" data-act="reset-amarillas" ${Store.isAdmin?'':'disabled'}>Reiniciar acumulado de amarillas (nuevo torneo)</button>${Store.mode==='local'?`<button class="bad" data-act="wipe">Borrar datos locales</button>`:''}</div>
-  ${Store.mode==='supabase'&&Store.isAdmin?`<h3>Usuarios y roles</h3><p class="small muted">admin = Junta Directiva (todo); operador = Tesorería y Secretaría (registra); consulta = lectura; delegado = lectura, con su equipo asignado.</p><div id="usuariosBox" class="small muted">Cargando usuarios…</div>`:''}</div>
+  ${Store.mode==='supabase'&&Store.isAdmin?`<h3>Usuarios y roles</h3><p class="small muted">admin = Junta Directiva (todo); operador = Tesorería y Secretaría (registra); consulta = lectura; delegado = lectura, con su equipo asignado; pendiente = cuenta nueva sin acceso hasta que la Junta le asigne rol.</p><div id="usuariosBox" class="small muted">Cargando usuarios…</div>`:''}</div>
   <div class="card"><h3 style="margin-top:0">Tarifas vigentes (tabla de cobros)</h3><form id="fTarifas"><div class="grid" style="grid-template-columns:1fr 1fr;gap:6px 12px">${Object.keys(TARIFAS_DEF).map(k=>`<div><label>${esc(({jornada:'Jornada regular (por equipo)',nocturna:'Jornada nocturna',repechaje:'Repechaje',cuartos:'Cuartos Liga',cuartosCopa:'Cuartos Copa',semis:'Semifinal Liga',semisCopa:'Semifinal Copa',final:'Final Liga',finalCopa:'Final Copa',linave:'Juego LINAVE',ambulancia:'Ambulancia por partido',mensualidad:'Mensualidad',cuotaAnual:'Cuota anual',amarillas:'Habilitación amarillas',conmuta:'Conmuta por partido',conmutaMes:'Conmuta por mes (Arts. 22.15/22.16)',inasistSesion:'Inasistencia sesión',inasistCongreso:'Inasistencia Congreso',noDelegar:'No delegar juego',uniforme:'Uniforme no registrado',inscripcion:'Inscripción jugador',revalidacion:'Revalidación carnet',cambioNombre:'Cambio de nombre',ligaNacional:'Jugador Liga Nacional',talonario:'Talonario cambios',ultimoLugar:'Multa último lugar'})[k]||k)}</label><input name="${k}" type="number" step="0.01" value="${tt[k]}"></div>`).join('')}</div><div class="actions" style="margin-top:10px"><button type="submit" ${Store.isAdmin?'':'disabled'}>Guardar tarifas</button></div></form><p class="small muted">Los cambios de tarifa aplican a los cargos futuros; los ya generados no se modifican (quedan en bitácora).</p></div></div>`;
 }
 

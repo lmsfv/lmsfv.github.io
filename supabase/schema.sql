@@ -10,19 +10,20 @@ create table if not exists public.perfiles (
   user_id    uuid primary key references auth.users(id) on delete cascade,
   email      text,
   nombre     text,
-  rol        text not null default 'consulta' check (rol in ('admin','operador','consulta','delegado')),
+  rol        text not null default 'pendiente' check (rol in ('admin','operador','consulta','delegado','pendiente')),
   equipo_id  text,                      -- solo para rol delegado: id del equipo en documentos(col='equipos')
   created_at timestamptz not null default now()
 );
 
--- El primer usuario que se registra queda como admin (arranque); los demás entran como consulta.
+-- El primer usuario que se registra queda como admin (arranque); los demás entran como 'pendiente'
+-- (sin acceso a ningún dato) hasta que un admin les asigne rol en Configuración → Usuarios.
 create or replace function public.crear_perfil()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare hay_admin boolean;
 begin
   select exists(select 1 from public.perfiles where rol = 'admin') into hay_admin;
   insert into public.perfiles (user_id, email, nombre, rol)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'nombre',''), case when hay_admin then 'consulta' else 'admin' end)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'nombre',''), case when hay_admin then 'pendiente' else 'admin' end)
   on conflict (user_id) do nothing;
   return new;
 end $$;
@@ -124,11 +125,12 @@ begin
 end $$;
 
 -- ---------- Vistas de apoyo (consultas SQL directas, reportes) ----------
-create or replace view public.v_movimientos as
+-- security_invoker: las vistas respetan las mismas políticas RLS que las tablas (no exponen datos por la API).
+create or replace view public.v_movimientos with (security_invoker = true) as
   select id, data->>'equipoId' as equipo_id, data->>'tipo' as tipo, data->>'concepto' as concepto,
          (data->>'monto')::numeric as monto, data->>'fecha' as fecha, data->>'recibo' as recibo, data->>'origen' as origen, updated_at
   from public.documentos where col = 'movimientos';
-create or replace view public.v_saldos_equipos as
+create or replace view public.v_saldos_equipos with (security_invoker = true) as
   select e.id as equipo_id, e.data->>'nombre' as equipo,
          coalesce(sum(case when m.tipo = 'cargo' then -m.monto else m.monto end), 0) as saldo
   from public.documentos e left join public.v_movimientos m on m.equipo_id = e.id
