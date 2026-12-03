@@ -11,8 +11,8 @@ create table if not exists public.perfiles (
   user_id    uuid primary key references auth.users(id) on delete cascade,
   email      text,
   nombre     text,
-  rol        text not null default 'pendiente' check (rol in ('admin','operador','consulta','delegado','pendiente')),
-  equipo_id  text,                      -- solo para rol delegado: id del equipo en documentos(col='equipos')
+  rol        text not null default 'pendiente' check (rol in ('admin','secretaria','tesoreria','disciplina','operador','consulta','delegado','pendiente')),
+  equipo_id  text,                      -- equipo que representa (cualquier rol): id en documentos(col='equipos'); habilita "Mi equipo"
   created_at timestamptz not null default now()
 );
 
@@ -88,38 +88,83 @@ alter table public.perfiles enable row level security;
 alter table public.documentos enable row level security;
 alter table public.documentos_historial enable row level security;
 
--- perfiles: cada quien ve el suyo; el admin ve y edita todos (pero no se baja a sí mismo de admin)
+-- perfiles: cada quien ve el suyo; admin y Secretaría ven todos; solo el admin edita (y no se baja a sí mismo)
 drop policy if exists perfiles_leer_propio on public.perfiles;
-create policy perfiles_leer_propio on public.perfiles for select using (user_id = auth.uid() or public.mi_rol() = 'admin');
+create policy perfiles_leer_propio on public.perfiles for select using (user_id = auth.uid() or public.mi_rol() in ('admin','secretaria'));
 drop policy if exists perfiles_admin_editar on public.perfiles;
 create policy perfiles_admin_editar on public.perfiles for update using (public.mi_rol() = 'admin' and user_id <> auth.uid()) with check (public.mi_rol() = 'admin');
 
--- documentos: lectura para todo usuario autenticado con rol; el delegado ve solo los movimientos de su equipo
+-- documentos: lectura para los roles de área y consulta; el delegado ve solo lo general y lo de su equipo
 drop policy if exists documentos_leer on public.documentos;
 create policy documentos_leer on public.documentos for select using (
-  public.mi_rol() in ('admin','operador','consulta')
+  public.mi_rol() in ('admin','operador','secretaria','tesoreria','disciplina','consulta')
   or (public.mi_rol() = 'delegado' and (
         col in ('config','equipos','jugadores','partidos','sanciones','contadores')
         or (col in ('movimientos','pagos') and data->>'equipoId' = public.mi_equipo())
   ))
 );
--- delegado: crea reportes de pago ('pagos') de su equipo en estado pendiente y puede anular los suyos
-drop policy if exists pagos_delegado_insertar on public.documentos;
-create policy pagos_delegado_insertar on public.documentos for insert with check (
-  public.mi_rol() = 'delegado' and col = 'pagos' and data->>'equipoId' = public.mi_equipo() and data->>'estado' = 'pendiente'
-);
-drop policy if exists pagos_delegado_actualizar on public.documentos;
-create policy pagos_delegado_actualizar on public.documentos for update
-  using (public.mi_rol() = 'delegado' and col = 'pagos' and data->>'equipoId' = public.mi_equipo() and data->>'estado' = 'pendiente')
-  with check (public.mi_rol() = 'delegado' and col = 'pagos' and data->>'equipoId' = public.mi_equipo() and data->>'estado' in ('pendiente','anulado'));
--- escritura: admin y operador
+-- escritura: matriz por colección y rol (Secretaría, Tesorería, Comisión de Disciplina; admin todo; operador todo menos config)
+create or replace function public.puede_escribir(p_col text, p_data jsonb)
+returns boolean language plpgsql stable security definer set search_path = public as $$
+declare r text := public.mi_rol(); eq text := public.mi_equipo();
+begin
+  if r = 'admin' then return true; end if;
+  if r = 'operador' then return p_col <> 'config'; end if;
+  return case p_col
+    when 'bitacora'    then r in ('secretaria','tesoreria','disciplina','delegado')
+    when 'equipos'     then r = 'secretaria'
+    when 'actas'       then r = 'secretaria'
+    when 'partidos'    then r = 'secretaria'
+    when 'jugadores'   then r in ('secretaria','disciplina')
+    when 'sanciones'   then r = 'disciplina' or (r = 'secretaria' and p_data->>'origen' = 'acta')
+    when 'movimientos' then r = 'tesoreria' or (r in ('secretaria','disciplina') and p_data->>'origen' = 'auto')
+    when 'gastos'      then r = 'tesoreria'
+    when 'contadores'  then r = 'tesoreria'
+    when 'pagos'       then r = 'tesoreria' or (eq is not null and eq <> '' and p_data->>'equipoId' = eq)
+    else false end;
+end $$;
 drop policy if exists documentos_escribir on public.documentos;
-create policy documentos_escribir on public.documentos for insert with check (public.mi_rol() in ('admin','operador'));
+create policy documentos_escribir on public.documentos for insert with check (public.puede_escribir(col, data));
 drop policy if exists documentos_actualizar on public.documentos;
-create policy documentos_actualizar on public.documentos for update using (public.mi_rol() in ('admin','operador')) with check (public.mi_rol() in ('admin','operador'));
+create policy documentos_actualizar on public.documentos for update using (public.puede_escribir(col, data)) with check (public.puede_escribir(col, data));
 -- borrado: solo admin (los equipos dados de baja no se borran: se marcan; esto cubre correcciones)
 drop policy if exists documentos_borrar on public.documentos;
 create policy documentos_borrar on public.documentos for delete using (public.mi_rol() = 'admin');
+-- pagos: cualquier usuario con equipo asignado reporta (estado pendiente) y anula los pagos de su equipo
+drop policy if exists pagos_delegado_insertar on public.documentos;
+create policy pagos_delegado_insertar on public.documentos for insert with check (
+  col = 'pagos' and public.mi_equipo() is not null and data->>'equipoId' = public.mi_equipo() and data->>'estado' = 'pendiente'
+);
+drop policy if exists pagos_delegado_actualizar on public.documentos;
+create policy pagos_delegado_actualizar on public.documentos for update
+  using (col = 'pagos' and public.mi_equipo() is not null and data->>'equipoId' = public.mi_equipo() and data->>'estado' = 'pendiente')
+  with check (col = 'pagos' and public.mi_equipo() is not null and data->>'equipoId' = public.mi_equipo() and data->>'estado' in ('pendiente','anulado'));
+-- equipos: el usuario de un equipo actualiza SU equipo, pero solo directiva y delegados (lo vigila el trigger)
+drop policy if exists equipos_mi_equipo_actualizar on public.documentos;
+create policy equipos_mi_equipo_actualizar on public.documentos for update
+  using (col = 'equipos' and public.mi_equipo() is not null and id = public.mi_equipo())
+  with check (col = 'equipos' and public.mi_equipo() is not null and id = public.mi_equipo());
+create or replace function public.validar_cambio_equipo()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare r text := public.mi_rol(); d jsonb; n jsonb; activos int;
+begin
+  if tg_op <> 'UPDATE' or new.col <> 'equipos' then return new; end if;
+  select count(*) into activos from jsonb_array_elements(coalesce(new.data->'delegados','[]'::jsonb)) x where coalesce(x->>'estado','activo') = 'activo';
+  if activos > 2 then raise exception 'Máximo dos delegados autorizados activos por equipo'; end if;
+  if r in ('admin','secretaria','operador') or auth.uid() is null then return new; end if;
+  if (new.data - 'directiva' - 'delegados') <> (old.data - 'directiva' - 'delegados') then
+    raise exception 'Solo podés editar la directiva y los delegados de tu equipo';
+  end if;
+  for d in select * from jsonb_array_elements(coalesce(old.data->'delegados','[]'::jsonb)) loop
+    select x into n from jsonb_array_elements(coalesce(new.data->'delegados','[]'::jsonb)) x where x->>'id' = d->>'id';
+    if n is null or coalesce(n->>'estado','activo') <> coalesce(d->>'estado','activo') then
+      raise exception 'Solo la Secretaría puede dar de baja a un delegado';
+    end if;
+  end loop;
+  return new;
+end $$;
+drop trigger if exists validar_cambio_equipo_trg on public.documentos;
+create trigger validar_cambio_equipo_trg before update on public.documentos for each row execute function public.validar_cambio_equipo();
 
 -- historial: solo lectura para admin y consulta
 drop policy if exists historial_leer on public.documentos_historial;

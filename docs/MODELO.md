@@ -20,10 +20,34 @@ La aplicación trabaja con **colecciones de documentos**; en Supabase cada docum
 Regla de saldos: `saldo(equipo) = Σ abonos − Σ cargos` sobre `movimientos`; negativo = en mora.
 Las vistas SQL `v_movimientos` y `v_saldos_equipos` exponen lo mismo para consultas directas.
 
-## Roles (`perfiles.rol`)
-`admin` (Junta Directiva) · `operador` (registra) · `consulta` (lee todo) · `delegado` (lee
-equipos, calendario, sanciones y solo los movimientos y pagos de su equipo; reporta pagos) ·
-`pendiente` (cuenta nueva, sin acceso hasta que un admin le asigne rol).
+## Roles (`perfiles.rol`) y equipo (`perfiles.equipo_id`)
+| rol | registra (escribe) | lee |
+|---|---|---|
+| `admin` | todo, incluida Configuración y usuarios | todo |
+| `secretaria` | Secretaría (equipos, jugadores, actas), Competencia (calendario, actas arbitrales y sus efectos automáticos), directiva y delegados de cualquier equipo (incluida la baja) | todo |
+| `tesoreria` | Tesorería (pagos, cargos, egresos, validación de pagos reportados) | todo |
+| `disciplina` | Comisión de Disciplina (sanciones, habilitaciones, conmutas y sus multas automáticas) | todo |
+| `operador` | todas las áreas (sin Configuración) | todo |
+| `consulta` | nada | todo |
+| `delegado` | reportes de pago, directiva y delegados de su equipo | solo lo general y lo de su equipo |
+| `pendiente` | nada | nada |
+
+Cualquier rol puede tener un **equipo asignado**: entonces le aparece el menú **Mi equipo** (saldo y
+mora, estado de cuenta, reportar pago, mis reportes, directiva y delegados). Así un directivo de la
+Liga que además representa a su equipo usa una sola cuenta. El menú es dinámico: cada usuario ve sus
+áreas; las que solo puede consultar llevan un candado.
+
+La matriz se hace cumplir en la base (`puede_escribir(col, data)` en las políticas RLS) y en la app
+(`Store.canArea`). Las escrituras *automáticas* (cargos de jornada y multas al registrar un acta o una
+sanción) llevan `origen: 'auto'` / `'acta'` y por eso Secretaría y Disciplina pueden generarlas.
+
+## Directiva y delegados del equipo (`equipos.directiva`, `equipos.delegados`)
+- `directiva`: `[{cargo, nombre, telefono, correo}]` con cargos Presidente, Vicepresidente, Secretario,
+  Tesorero, Fiscal, Vocal 1 y Vocal 2.
+- `delegados`: `[{id, nombre, telefono, correo, desde, estado: activo|baja, bajaFecha, bajaPor, bajaMotivo}]`.
+  Máximo **dos delegados activos** por equipo (trigger `validar_cambio_equipo`). El usuario del equipo
+  puede agregarlos y corregir sus datos; **dar de baja** solo puede hacerlo la Secretaría o el admin
+  (el trigger lo impide para los demás).
 
 ## Flujo de pagos reportados (portal del delegado)
 1. El delegado deposita o transfiere a la cuenta de la Liga y lo reporta desde su portal: tipo,

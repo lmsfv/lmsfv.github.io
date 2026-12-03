@@ -46,11 +46,16 @@ La misma app se puede empaquetar sin reescribirla:
   Developer (US$99/año), una Mac con Xcode para firmar y pasar la revisión de Apple.
 Para la Liga, la instalación directa desde el navegador cubre lo mismo sin costos ni revisión.
 
-## 5. Portal del delegado
-Cada equipo puede tener uno o más usuarios con rol **delegado** (Configuración → Usuarios: rol
-`delegado` + equipo). Al entrar ven solo su equipo: saldo y estado de mora, estado de cuenta,
-reporte de pagos con foto del comprobante y el seguimiento de sus reportes. El Tesorero valida o
-rechaza en **Tesorería → Pagos reportados**. Detalle del flujo en `docs/MODELO.md`.
+## 5. Usuarios, roles y portal del equipo
+- Cada persona crea su cuenta en el enlace de la app (queda *pendiente*) o la invitás desde Supabase
+  (**Authentication → Users → Add user → Send invitation**): le llega un correo, entra y define su
+  contraseña en la app.
+- En **Configuración → Usuarios** le asignás el **rol** (Secretaría, Tesorería, Comisión de
+  Disciplina, Administrador general, Consulta o Delegado de equipo) y, si representa a un equipo, su
+  **equipo**. Con equipo asignado le aparece el menú **Mi equipo**; un rol *Delegado de equipo* ve
+  solo el portal de su equipo (teléfono).
+- Un equipo tiene hasta **dos delegados autorizados**; los carga el propio equipo, y la baja la hace
+  la Secretaría (Secretaría → Equipos → *Directiva*). Detalle en `docs/MODELO.md`.
 
 ## 3b. Alternativa — Netlify (o Vercel)
 1. Entrá a https://app.netlify.com con tu cuenta de GitHub → **Add new site → Import an existing
