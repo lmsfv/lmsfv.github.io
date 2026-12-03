@@ -63,6 +63,17 @@ sanción) llevan `origen: 'auto'` / `'acta'` y por eso Secretaría y Disciplina 
    correlativo) o rechaza con motivo (el delegado lo ve y puede reportar de nuevo).
 4. Nada cambia el saldo oficial hasta que el Tesorero valida.
 
+## Cargos programados (por vencer) y exigibles
+Con el calendario cargado, Tesorería → *Cargos periódicos → Jornadas y ambulancia según el calendario*
+carga por adelantado, a los dos equipos de cada partido programado, la jornada (según su tipo) y la
+ambulancia. Esos cargos llevan `programado: true`, `partidoId`, `venceJornada` (número de jornada)
+y `vence` (fecha del partido). Un cargo **no cuenta para la mora** (`esExigible` en la app y
+`solvencia_equipos` en la base) hasta que: se activa o cierra esa jornada, se juega el partido, o
+llega su fecha. Las mensualidades generadas por adelantado vencen el día 1 del mes. En los estados
+de cuenta aparecen con la etiqueta *por vencer* y en Tesorería hay una columna aparte. Si un partido
+se reprograma (editar partido) el cargo se mueve con él (fecha, jornada, concepto); si se borran los
+partidos no jugados, se borran sus cargos programados. Al registrar el acta no se vuelve a cobrar.
+
 ## Jornada en curso y hora de corte
 La Secretaría activa la jornada del sábado (Competencia → *Jornada en curso*: número, fecha y hora
 de corte, 11:59 por defecto). Hasta esa hora, un pago cargado o reportado cuenta normal. Después del
@@ -76,6 +87,23 @@ El delegado no ve movimientos ajenos, pero sí la **solvencia de todos los equip
 saldo) para saber si su rival está al día antes de la jornada: la base se la entrega agregada con la
 función `solvencia_equipos(corte)` (RPC, solo totales por equipo). También ve los **jugadores
 suspendidos** (nombre, equipo y partidos pendientes), los suyos y los del rival primero.
+
+## Sanciones a jugadores, directivos y delegados
+*Aplicar sanción* distingue **jugador**, **directivo o dirigente del equipo**, **delegado** y
+**equipo** (`sanciones.personaTipo`). Directivos y delegados usan el articulado del Art. 22 y,
+además, las **resoluciones de Asamblea / Junta Directiva**: expulsión vitalicia (definitiva, no
+conmutable) o suspensión por tiempo definido; para jugadores, vitalicia o por partidos. El detalle
+guarda la sesión o acta. Aparecen en el Tablero, en Disciplina y en el portal del delegado
+("Sancionados", con la etiqueta de quién es).
+
+## Lectura automática del comprobante (OCR)
+Al elegir la foto, la app la lee en el propio teléfono con Tesseract.js (modelo español compacto en
+`web/ocr/`): detecta banco, monto, número de referencia y fecha, los rellena en el formulario y
+**rechaza** fotos que no parezcan un comprobante bancario (sin palabras de banco/depósito ni monto
+ni referencia). Si el monto escrito no coincide con el leído, avisa antes de enviar. Lo leído se
+guarda en `pagos.ocr` y `pagos.verificacion` (`ocr` / `fallo` / `pdf` / `sin-lector`) y el Tesorero
+lo ve junto al pago. Los PDF del banco se aceptan sin lectura. Si el lector no se pudo cargar (sin
+conexión la primera vez), el reporte pasa marcado "sin lectura automática".
 
 ## Estados financieros (Reportes, solo administrador)
 - **Estado de resultados** por período, base devengada: ingresos = cargos a los equipos por
