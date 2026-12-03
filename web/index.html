@@ -108,8 +108,13 @@ const S={}; COLS.forEach(c=>S[c]={});
 const Store={
   mode:'init', db:null, user:null, uid:'local', canWrite:true, isAdmin:true, ready:false,
   sb:null, perfil:null, email:'',
-  rol(){ return this.perfil?(this.perfil.rol||'pendiente'):(this.isAdmin?'admin':(this.canWrite?'operador':'consulta')); },
-  equipoId(){ return (this.perfil&&this.perfil.equipo_id)||''; },
+  vistaComo:null, _real:null,
+  rol(){ if(this.vistaComo) return this.vistaComo.rol; return this.perfil?(this.perfil.rol||'pendiente'):(this.isAdmin?'admin':(this.canWrite?'operador':'consulta')); },
+  equipoId(){ if(this.vistaComo) return this.vistaComo.equipo_id||''; return (this.perfil&&this.perfil.equipo_id)||''; },
+  nombre(){ if(this.vistaComo) return 'Vista previa · '+(ROLES[this.vistaComo.rol]||this.vistaComo.rol); return (this.perfil&&this.perfil.nombre)||this.email||''; },
+  /* El administrador puede ver la app como la vería otro rol (solo cambia lo que se muestra; los cambios que haga se guardan de verdad) */
+  verComo(rol,equipo_id){ if(!this.isAdmin&&!this.vistaComo) return; if(!this._real) this._real={isAdmin:this.isAdmin,canWrite:this.canWrite}; this.vistaComo={rol,equipo_id:equipo_id||''}; this.isAdmin=rol==='admin'; this.canWrite=['admin','operador','secretaria','tesoreria','disciplina'].includes(rol); location.hash=rol==='delegado'?'#inicio':'#tablero'; updatePills(); renderAll(); },
+  salirVista(){ if(!this.vistaComo) return; this.vistaComo=null; if(this._real){ this.isAdmin=this._real.isAdmin; this.canWrite=this._real.canWrite; this._real=null; } location.hash='#config'; updatePills(); renderAll(); },
   canArea(area){ const r=this.rol(); if(r==='admin') return true; if(area==='admin') return false; if(r==='operador') return true; return (AREA_ROL[area]||[]).includes(r); },
   async init(){
     const cfg=window.LMSFV_CONFIG||{};
@@ -163,7 +168,7 @@ const Store={
   },
   async login(email,password){ const {data,error}=await this.sb.auth.signInWithPassword({email,password}); if(error) throw new Error(error.message==='Invalid login credentials'?'Correo o contraseña incorrectos':error.message); await this.afterLogin(data.session); },
   async signup(email,password,nombre){ const {data,error}=await this.sb.auth.signUp({email,password,options:{data:{nombre}}}); if(error) throw new Error(error.message); if(data.session){ await this.afterLogin(data.session); } else { toast('Cuenta creada. Iniciá sesión con tu correo y contraseña.'); } },
-  async resetPassword(email){ const {error}=await this.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) throw new Error(error.message); toast('Te enviamos un correo para restablecer la contraseña.'); },
+  async resetPassword(email){ const {error}=await this.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) throw new Error(/rate limit/i.test(error.message)?'Se enviaron demasiados correos en poco tiempo; probá en unos minutos.':error.message); toast(`Enlace para definir contraseña enviado a ${email}.`); },
   async logout(){ await this.sb.auth.signOut(); },
   async perfiles(){ const {data,error}=await this.sb.from('perfiles').select('*').order('created_at'); if(error) throw new Error(error.message); return data||[]; },
   async setRol(user_id,rol,equipo_id){ const {error}=await this.sb.from('perfiles').update({rol,equipo_id:equipo_id||null}).eq('user_id',user_id); if(error) throw new Error(error.message); },
@@ -208,11 +213,11 @@ function updatePills(){
   if(Store.mode==='db'){ m.textContent='● Base de datos compartida'; m.className='pill ok'; }
   else if(Store.mode==='supabase'){ m.textContent='● En línea'; m.className='pill ok'; }
   else { m.textContent='● Modo local (solo este navegador)'; m.className='pill warn'; }
-  const rol=Store.perfil?Store.perfil.rol:(Store.isAdmin?'admin':(Store.canWrite?'operador':'consulta'));
-  r.textContent=(Store.mode==='supabase'&&!Store.perfil)?'':'Rol: '+((ROLES[rol]||rol).toLowerCase());
+  const rol=Store.rol();
+  r.textContent=(Store.mode==='supabase'&&!Store.perfil)?'':'Rol: '+((ROLES[rol]||rol).toLowerCase())+(Store.vistaComo?' (vista previa)':'');
   r.style.display=r.textContent?'':'none';
   const ub=document.getElementById('userBox'); if(ub){ ub.innerHTML=(Store.mode==='supabase'&&Store.email?`${esc(Store.email)}<button type="button" class="sec" id="btnLogout">Salir</button>`:'')+(PWA.canInstall()?`<button type="button" class="sec" id="btnInstall">Instalar app</button>`:''); const b=document.getElementById('btnLogout'); if(b) b.onclick=()=>Store.logout(); const bi=document.getElementById('btnInstall'); if(bi) bi.onclick=()=>PWA.install(); }
-  document.body.classList.toggle('delegado',!!(Store.perfil&&Store.perfil.rol==='delegado'));
+  document.body.classList.toggle('delegado',(!!Store.perfil||!!Store.vistaComo)&&Store.rol()==='delegado');
 }
 
 /* ---------- Utilidades ---------- */
@@ -438,10 +443,12 @@ function renderPendiente(){
   $('#btnRecheck').onclick=async()=>{ const {data:{session}}=await Store.sb.auth.getSession(); if(session) await Store.afterLogin(session); };
   $('#btnLogout2').onclick=()=>Store.logout();
 }
+function barraVista(){ if(!Store.vistaComo) return ''; const e=Store.equipoId()&&S.equipos[Store.equipoId()]; return `<div class="vista-bar noprint">Estás viendo la app como <b>${esc(ROLES[Store.vistaComo.rol]||Store.vistaComo.rol)}${e?' · '+esc(e.nombre):''}</b> <span class="small">(lo que registres se guarda de verdad)</span><button type="button" class="sm" id="btnSalirVista">Volver a administrador</button></div>`; }
+function bindVista(){ const b=document.getElementById('btnSalirVista'); if(b) b.onclick=()=>Store.salirVista(); }
 function renderAll(){
   if(Store.mode==='supabase'&&!Store.perfil){ renderLogin(); return; }
-  if(Store.mode==='supabase'&&Store.perfil.rol==='pendiente'){ renderPendiente(); return; }
-  if(Store.perfil&&Store.perfil.rol==='delegado'){ renderDelegado(); return; }
+  if(Store.mode==='supabase'&&Store.rol()==='pendiente'){ renderPendiente(); return; }
+  if((Store.perfil||Store.vistaComo)&&Store.rol()==='delegado'){ renderDelegado(); return; }
   const cur=currentView();
   const lock='<svg class="lk" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   $('#nav').innerHTML=viewsDe().map(([k,nm])=>`<a href="#${k}" class="${k===cur?'on':''}${AREA_ROL[k]&&!Store.canArea(k)?' ro':''}${k==='miequipo'?' mine':''}" title="${AREA_ROL[k]&&!Store.canArea(k)?'Solo lectura':''}">${nm}${AREA_ROL[k]&&!Store.canArea(k)?lock:''}</a>`).join('');
@@ -452,7 +459,7 @@ function renderAll(){
   else if(AREA_ROL[cur]&&!Store.canArea(cur)) html+=`<div class="banner info">Solo lectura: tu rol es ${esc(ROLES[Store.rol()]||Store.rol())}. ${Store.rol()==='consulta'?'Un administrador puede darte un rol de área en Configuración → Usuarios.':`Aquí registra ${esc(AREA_NOMBRE[cur])}; vos podés consultar.`}</div>`;
   try{ html+=({tablero:vTablero,secretaria:vSecretaria,competencia:vCompetencia,disciplina:vDisciplina,tesoreria:vTesoreria,reportes:vReportes,auditoria:vAuditoria,config:vConfig,miequipo:vMiEquipo})[cur](); }
   catch(e){ console.error(e); html+=`<div class="banner">Error al dibujar la vista: ${esc(e.message)}</div>`; }
-  app.innerHTML=html; bindActions(app);
+  app.innerHTML=barraVista()+html; bindActions(app); bindVista();
   if(cur==='miequipo'){ const e=miEquipo(); if(e) bindDelegado(app,e,estadoEquipo(e.id)); }
   if(cur==='config'&&Store.mode==='supabase'&&Store.isAdmin) renderUsuarios();
 }
@@ -461,7 +468,12 @@ async function renderUsuarios(){
   try{
     const ps=await Store.perfiles(); const eqs=equiposArr();
     box.className='';
-    box.innerHTML=`<table class="tbl"><tr><th>Correo</th><th>Nombre</th><th>Rol (área que registra)</th><th>Equipo que representa</th><th></th></tr>${ps.map(p=>`<tr ${p.rol==='pendiente'?'style="background:#fff7e6"':''}><td>${esc(p.email||'')}${p.rol==='pendiente'?' <span class="chip">nuevo · sin acceso</span>':''}</td><td>${esc(p.nombre||'')}</td><td><select data-rol="${p.user_id}">${Object.keys(ROLES).map(r=>`<option value="${r}" ${p.rol===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></td><td><select data-eq="${p.user_id}"><option value="">— sin equipo —</option>${eqs.map(e=>`<option value="${e.id}" ${p.equipo_id===e.id?'selected':''}>${esc(e.nombre)}</option>`).join('')}</select></td><td><button type="button" class="sec" data-saverol="${p.user_id}" ${p.user_id===Store.uid?'disabled title="No podés cambiar tu propio rol"':''}>Guardar</button></td></tr>`).join('')}</table>`;
+    box.innerHTML=`<div class="card" style="margin-bottom:10px"><b>Ver la app como otro rol</b> <span class="small muted">— para revisar qué ve cada quien sin cambiar de cuenta</span><div class="row inline" style="margin-top:8px"><label>Rol</label><select id="vcRol">${Object.keys(ROLES).filter(r=>r!=='pendiente').map(r=>`<option value="${r}">${ROLES[r]}</option>`).join('')}</select><label>Equipo</label><select id="vcEq"><option value="">— sin equipo —</option>${eqs.map(e=>`<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select><button type="button" class="sec" id="btnVerComo">Ver como</button></div></div>
+    <table class="tbl"><tr><th>Correo</th><th>Nombre</th><th>Rol (área que registra)</th><th>Equipo que representa</th><th></th></tr>${ps.map(p=>`<tr ${p.rol==='pendiente'?'style="background:#fff7e6"':''}><td>${esc(p.email||'')}${p.rol==='pendiente'?' <span class="chip">nuevo · sin acceso</span>':''}</td><td>${esc(p.nombre||'')}</td><td><select data-rol="${p.user_id}">${Object.keys(ROLES).map(r=>`<option value="${r}" ${p.rol===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></td><td><select data-eq="${p.user_id}"><option value="">— sin equipo —</option>${eqs.map(e=>`<option value="${e.id}" ${p.equipo_id===e.id?'selected':''}>${esc(e.nombre)}</option>`).join('')}</select></td><td style="white-space:nowrap"><button type="button" class="sec sm" data-saverol="${p.user_id}" ${p.user_id===Store.uid?'disabled title="No podés cambiar tu propio rol"':''}>Guardar</button> <button type="button" class="sec sm" data-reset="${esc(p.email||'')}" title="Le llega un correo con un enlace para definir una contraseña nueva">Restablecer contraseña</button> ${p.user_id!==Store.uid&&p.rol!=='pendiente'?`<button type="button" class="bad sm" data-desact="${p.user_id}" title="Queda como pendiente: no ve nada hasta que le asignés rol de nuevo">Desactivar</button>`:''}</td></tr>`).join('')}</table>
+    <p class="small muted" style="margin-top:8px">Cómo funciona: la cuenta (correo y contraseña) vive en Supabase; el rol y el equipo viven aquí. Vos asignás roles y equipos, podés desactivar a alguien (queda pendiente) y mandarle un enlace para que defina una contraseña nueva; nadie, ni el administrador, ve contraseñas. Para invitar a alguien que todavía no tiene cuenta o para borrar una cuenta: Supabase → Authentication → Users.</p>`;
+    const bv=box.querySelector('#btnVerComo'); if(bv) bv.onclick=()=>{ const rol=box.querySelector('#vcRol').value; const eq=box.querySelector('#vcEq').value; if(rol==='delegado'&&!eq){ toast('Elegí el equipo para ver el portal del delegado.',true); return; } Store.verComo(rol,eq); };
+    box.querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{ const email=b.dataset.reset; if(!email) return; b.disabled=true; try{ await Store.resetPassword(email); await log('Restablecimiento de contraseña',email); }catch(e){ toast(e.message,true); } b.disabled=false; });
+    box.querySelectorAll('[data-desact]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.desact; openModal('Desactivar acceso',`<p>El usuario queda como <b>pendiente</b>: no verá nada hasta que le asignés un rol de nuevo. Su cuenta no se borra.</p>`,async()=>{ await Store.setRol(id,'pendiente',''); await log('Usuario desactivado',id); toast('Acceso desactivado'); renderUsuarios(); },{okText:'Desactivar'}); });
     box.querySelectorAll('[data-saverol]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.saverol; const rol=box.querySelector(`[data-rol="${id}"]`).value; const eq=box.querySelector(`[data-eq="${id}"]`).value; try{ await Store.setRol(id,rol,eq); toast('Rol actualizado'); await log('Rol de usuario',`${id}: ${rol}${eq?' · '+eqName(eq):''}`); }catch(e){ toast(e.message,true); } });
   }catch(e){ box.textContent='No se pudieron cargar los usuarios: '+e.message; }
 }
@@ -497,7 +509,7 @@ function dpSection(v,e,x,portal){
   if(v==='inicio'){
     const pend=pagosPend(e.id); const ult=movArr().filter(m=>m.equipoId===e.id).slice(-5).reverse();
     const prox=partidosArr().filter(p=>p.estado!=='jugado'&&(p.localId===e.id||p.visitaId===e.id)).slice(0,3);
-    return `<div class="dp-hero"><div class="eq">${dpCrest(e)}<div><b>${esc(e.nombre)}</b><span>${esc(liga().torneo)} · ${esc(Store.perfil&&Store.perfil.nombre||Store.email||'')}</span></div></div>
+    return `<div class="dp-hero"><div class="eq">${dpCrest(e)}<div><b>${esc(e.nombre)}</b><span>${esc(liga().torneo)} · ${esc(Store.nombre())}</span></div></div>
       <div class="dp-saldo"><div><div class="l">${x.s<0?'Tu equipo debe':x.s>0?'Saldo a favor':'Saldo'}</div><div class="n ${x.s<0?'neg':'pos'}">${L(Math.abs(x.s))}</div></div>${dpEstadoChip(x)}</div>
       ${x.estado==='mora'?`<p class="small" style="margin:10px 0 0;color:#ffc1c1">Con saldo en mora el equipo no está habilitado para jugar (Reglamento Art. 31.2). Reportá tu pago con el comprobante y el Tesorero lo valida.</p>`:x.estado==='verificacion'?`<p class="small" style="margin:10px 0 0;color:#ffd9a6">Reportaste ${L(x.pend)} que el Tesorero aún no valida. Cuando lo valide, el saldo se actualiza y recibís tu recibo.</p>`:''}
       <div class="dp-cta"><button type="button" data-go="pago">Reportar un pago</button><button type="button" class="sec" data-go="cuenta">Estado de cuenta</button></div></div>
@@ -532,11 +544,11 @@ function vMiEquipo(){ const e=miEquipo(); if(!e) return '<p class="muted">Tu cue
 function renderDelegado(){
   const e=miEquipo();
   $('#nav').innerHTML='';
-  if(!e){ $('#app').innerHTML=`<div class="login"><h2>Hola${Store.perfil.nombre?', '+esc(Store.perfil.nombre.split('—')[0].trim()):''}</h2><p>Tu cuenta es de delegado, pero todavía no tiene equipo asignado. Pedile a la Junta Directiva que te asigne tu equipo (Configuración → Usuarios) y volvé a entrar.</p><div class="actions"><button type="button" class="sec" id="btnRecheck">Ya me asignaron equipo</button><button type="button" class="sec" id="btnLogout2">Salir</button></div></div>`; $('#btnRecheck').onclick=async()=>{ if(Store.sb){ const {data:{session}}=await Store.sb.auth.getSession(); if(session) await Store.afterLogin(session); } }; $('#btnLogout2').onclick=()=>Store.logout(); return; }
+  if(!e){ $('#app').innerHTML=barraVista()+`<div class="login"><h2>Hola${Store.perfil&&Store.perfil.nombre?', '+esc(Store.perfil.nombre.split('—')[0].trim()):''}</h2><p>Tu cuenta es de delegado, pero todavía no tiene equipo asignado. Pedile a la Junta Directiva que te asigne tu equipo (Configuración → Usuarios) y volvé a entrar.</p><div class="actions"><button type="button" class="sec" id="btnRecheck">Ya me asignaron equipo</button><button type="button" class="sec" id="btnLogout2">Salir</button></div></div>`; $('#btnRecheck').onclick=async()=>{ if(Store.sb){ const {data:{session}}=await Store.sb.auth.getSession(); if(session) await Store.afterLogin(session); } }; $('#btnLogout2').onclick=()=>Store.logout(); bindVista(); return; }
   const raw=(location.hash||'#inicio').slice(1); const v=DP_VIEWS.some(x=>x[0]===raw)?raw:'inicio';
   const x=estadoEquipo(e.id);
-  $('#app').innerHTML=dpSection(v,e,x,true)+dpNav(v);
-  bindDelegado($('#app'),e,x);
+  $('#app').innerHTML=barraVista()+dpSection(v,e,x,true)+dpNav(v);
+  bindDelegado($('#app'),e,x); bindVista();
   window.scrollTo(0,0);
 }
 function bindDelegado(root,e,x){
@@ -566,7 +578,7 @@ function bindDelegado(root,e,x){
       const btn=root.querySelector('#btnEnviar'); btn.disabled=true; btn.textContent='Enviando…';
       const id=Store.newId(); const path=`${e.id}/${id}${isPdf?'.pdf':'.jpg'}`;
       const img=await Store.uploadComprobante(blob,path);
-      const rec=Object.assign({equipoId:e.id,fecha:v.fecha,monto,tipo:v.tipo,banco:v.banco,ref,nota:(v.nota||'').trim(),estado:'pendiente',cubreMora:x.s<-0.004&&(x.s+x.pend+monto>=-0.004),saldoAlReportar:x.s,creadoPor:Store.uid,creadoNombre:Store.perfil.nombre||Store.email||'',creadoEn:new Date().toISOString()},img);
+      const rec=Object.assign({equipoId:e.id,fecha:v.fecha,monto,tipo:v.tipo,banco:v.banco,ref,nota:(v.nota||'').trim(),estado:'pendiente',cubreMora:x.s<-0.004&&(x.s+x.pend+monto>=-0.004),saldoAlReportar:x.s,creadoPor:Store.uid,creadoNombre:Store.nombre(),creadoEn:new Date().toISOString()},img);
       await Store.set('pagos',id,rec);
       toast('Reporte enviado al Tesorero'); location.hash='#reportes';
     }catch(err){ toast(err.message||String(err),true); const btn=root.querySelector('#btnEnviar'); if(btn){ btn.disabled=false; btn.textContent='Enviar reporte al Tesorero'; } }

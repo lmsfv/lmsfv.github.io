@@ -86,6 +86,9 @@ label{display:block;font-size:12.5px;color:var(--mut);margin:9px 0 4px;font-weig
 .badge{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;text-align:center;vertical-align:middle;margin-left:4px}
 .thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line2);cursor:zoom-in;background:#000}
 .instala{display:none}
+.vista-bar{position:sticky;top:0;z-index:25;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--y);color:var(--ydk);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.vista-bar button{background:#2a2000;color:#ffe9a3;margin-left:auto}
+.vista-bar .small{font-weight:500;opacity:.85}
 @media (max-width:760px){
   main{padding:10px}
   header{padding:8px 10px;gap:8px}
@@ -100,6 +103,7 @@ label{display:block;font-size:12.5px;color:var(--mut);margin:9px 0 4px;font-weig
   body.delegado #rolePill{display:none}
 }
 body.delegado .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+@media (min-width:761px){ .dnav{left:50%;right:auto;transform:translateX(-50%);width:100%;max-width:560px;border-radius:16px 16px 0 0;border:1px solid var(--line2);border-bottom:0} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{header,.noprint,.dnav{display:none}body{background:#fff;color:#000}.card,.tbl{border-color:#999;background:#fff;box-shadow:none}td,th{color:#000;border-color:#ccc}}
 

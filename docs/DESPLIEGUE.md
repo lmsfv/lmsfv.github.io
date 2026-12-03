@@ -56,6 +56,13 @@ Para la Liga, la instalación directa desde el navegador cubre lo mismo sin cost
   solo el portal de su equipo (teléfono).
 - Un equipo tiene hasta **dos delegados autorizados**; los carga el propio equipo, y la baja la hace
   la Secretaría (Secretaría → Equipos → *Directiva*). Detalle en `docs/MODELO.md`.
+- **Ver la app como otro rol** (Configuración → Usuarios): el administrador revisa qué ve cada rol o
+  equipo sin cambiar de cuenta; una barra amarilla recuerda que los cambios se guardan de verdad.
+- **Contraseñas:** nadie las ve. El administrador puede mandar un enlace de restablecimiento
+  (botón *Restablecer contraseña*) y la persona define la nueva en la app; también puede
+  **desactivar** un acceso (queda pendiente). Borrar una cuenta: Supabase → Authentication → Users.
+  El correo de Supabase gratuito permite pocos envíos por hora; si la Liga manda muchas
+  invitaciones seguidas, conviene configurar un SMTP propio (Authentication → SMTP Settings).
 
 ## 3b. Alternativa — Netlify (o Vercel)
 1. Entrá a https://app.netlify.com con tu cuenta de GitHub → **Add new site → Import an existing
