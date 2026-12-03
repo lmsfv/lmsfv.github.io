@@ -1,7 +1,7 @@
 # Puesta en marcha de LMSFV Gestión (aplicación web propia)
 
 Tres piezas, todas en plan gratuito: **GitHub** (el código), **Supabase** (base de datos y usuarios) y
-**Netlify** o **Vercel** (la página). Tiempo total: unos 20 minutos.
+**GitHub Pages** (la página; Netlify o Vercel sirven igual). Tiempo total: unos 20 minutos.
 
 ## 1. Base de datos y usuarios — Supabase
 1. Entrá a https://supabase.com, creá una cuenta y un proyecto nuevo (nombre `lmsfv-gestion`,
@@ -20,7 +20,14 @@ window.LMSFV_CONFIG = { supabaseUrl: "https://xxxx.supabase.co", supabaseAnonKey
 Guardá y subí el cambio a GitHub (commit). Con esos valores vacíos la app sigue funcionando en
 modo local, útil para probar sin cuenta.
 
-## 3. Publicar la página — Netlify (o Vercel)
+## 3. Publicar la página — GitHub Pages (opción usada)
+
+1. El repositorio debe ser **público** (GitHub Pages gratuito no publica repositorios privados). Contiene solo el código y el catálogo de equipos/tarifas: ningún dato de personas ni de dinero.
+2. En GitHub: **Settings → Pages → Source: GitHub Actions**. El flujo `.github/workflows/pages.yml` publica la carpeta `web/` en cada cambio de `main`.
+3. Dirección de la app: `https://marioprohc.github.io/lmsfv-gestion/`.
+4. En Supabase: **Authentication → URL Configuration → Site URL** = esa dirección (y agregarla en Redirect URLs) para que funcione "Olvidé mi contraseña".
+
+## 3b. Alternativa — Netlify (o Vercel)
 1. Entrá a https://app.netlify.com con tu cuenta de GitHub → **Add new site → Import an existing
    project** → elegí el repositorio `lmsfv-gestion`.
 2. Netlify lee `netlify.toml` (publica la carpeta `web`). No hay paso de compilación. Deploy.
