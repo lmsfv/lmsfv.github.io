@@ -4,3 +4,4 @@ node_modules/
 .env
 .env.*
 web/config.local.js
+tests/shot_*.png

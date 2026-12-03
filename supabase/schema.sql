@@ -3,6 +3,7 @@
 -- Ejecutar completo en el SQL Editor del proyecto de Supabase (una sola vez).
 -- Modelo: la aplicación guarda cada registro como un documento JSON en la
 -- tabla `documentos` (colección + id + data). Los roles viven en `perfiles`.
+-- Colecciones: config, equipos, jugadores, partidos, movimientos, sanciones, gastos, bitacora, actas, contadores, pagos (reportes de los delegados).
 -- =====================================================================
 
 -- ---------- Perfiles y roles ----------
@@ -99,9 +100,18 @@ create policy documentos_leer on public.documentos for select using (
   public.mi_rol() in ('admin','operador','consulta')
   or (public.mi_rol() = 'delegado' and (
         col in ('config','equipos','jugadores','partidos','sanciones','contadores')
-        or (col = 'movimientos' and data->>'equipoId' = public.mi_equipo())
+        or (col in ('movimientos','pagos') and data->>'equipoId' = public.mi_equipo())
   ))
 );
+-- delegado: crea reportes de pago ('pagos') de su equipo en estado pendiente y puede anular los suyos
+drop policy if exists pagos_delegado_insertar on public.documentos;
+create policy pagos_delegado_insertar on public.documentos for insert with check (
+  public.mi_rol() = 'delegado' and col = 'pagos' and data->>'equipoId' = public.mi_equipo() and data->>'estado' = 'pendiente'
+);
+drop policy if exists pagos_delegado_actualizar on public.documentos;
+create policy pagos_delegado_actualizar on public.documentos for update
+  using (public.mi_rol() = 'delegado' and col = 'pagos' and data->>'equipoId' = public.mi_equipo() and data->>'estado' = 'pendiente')
+  with check (public.mi_rol() = 'delegado' and col = 'pagos' and data->>'equipoId' = public.mi_equipo() and data->>'estado' in ('pendiente','anulado'));
 -- escritura: admin y operador
 drop policy if exists documentos_escribir on public.documentos;
 create policy documentos_escribir on public.documentos for insert with check (public.mi_rol() in ('admin','operador'));
@@ -114,6 +124,25 @@ create policy documentos_borrar on public.documentos for delete using (public.mi
 -- historial: solo lectura para admin y consulta
 drop policy if exists historial_leer on public.documentos_historial;
 create policy historial_leer on public.documentos_historial for select using (public.mi_rol() in ('admin','consulta'));
+
+-- ---------- Comprobantes de pago (Storage, bucket privado; carpeta = id del equipo) ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('comprobantes', 'comprobantes', false, 6291456, array['image/jpeg','image/png','image/webp','application/pdf'])
+on conflict (id) do nothing;
+drop policy if exists comprobantes_subir on storage.objects;
+create policy comprobantes_subir on storage.objects for insert to authenticated with check (
+  bucket_id = 'comprobantes' and (public.mi_rol() in ('admin','operador') or (public.mi_rol() = 'delegado' and (storage.foldername(name))[1] = public.mi_equipo()))
+);
+drop policy if exists comprobantes_actualizar on storage.objects;
+create policy comprobantes_actualizar on storage.objects for update to authenticated using (
+  bucket_id = 'comprobantes' and (public.mi_rol() in ('admin','operador') or (public.mi_rol() = 'delegado' and (storage.foldername(name))[1] = public.mi_equipo()))
+);
+drop policy if exists comprobantes_ver on storage.objects;
+create policy comprobantes_ver on storage.objects for select to authenticated using (
+  bucket_id = 'comprobantes' and (public.mi_rol() in ('admin','operador','consulta') or (public.mi_rol() = 'delegado' and (storage.foldername(name))[1] = public.mi_equipo()))
+);
+drop policy if exists comprobantes_borrar on storage.objects;
+create policy comprobantes_borrar on storage.objects for delete to authenticated using (bucket_id = 'comprobantes' and public.mi_rol() = 'admin');
 
 -- ---------- Tiempo real ----------
 -- Permite que la aplicación reciba los cambios de otros usuarios al instante

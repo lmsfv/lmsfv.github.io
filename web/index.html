@@ -2,69 +2,23 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3324">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LMSFV">
+<meta name="description" content="Gestión de la Liga Mayor Sampedrana de Fútbol de Veteranos: tesorería, secretaría, competencia y disciplina.">
 <title>LMSFV Gestión</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<style>
-:root{--bg:#0a2e1a;--bg2:#113f26;--bg3:#0d3520;--line:#1f5a35;--tx:#f4f9f5;--mut:#b9d6c3;--acc:#d4a017;--acc2:#1e7a3c;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--grey:#6b7280;--r:10px}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:14px;line-height:1.4}
-a{color:#8ec1ff}
-header{position:sticky;top:0;z-index:20;background:#072414;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:17px;margin:0;letter-spacing:.3px;white-space:nowrap;display:flex;align-items:center;gap:8px}header h1 img{height:34px;width:auto;border-radius:50%}
-header h1 small{color:var(--mut);font-weight:400;font-size:12px;margin-left:6px}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav a{color:var(--mut);text-decoration:none;padding:6px 10px;border-radius:8px;font-weight:600;font-size:13px}
-nav a.on{background:var(--acc);color:#1a1200}
-nav a:hover{background:var(--bg2);color:#fff}
-.spacer{flex:1}
-.pill{font-size:11px;padding:3px 8px;border-radius:99px;background:var(--bg2);color:var(--mut);border:1px solid var(--line);white-space:nowrap}
-.pill.ok{background:#0d3b22;color:#86efac;border-color:#166534}.pill.warn{background:#3b2a05;color:#fcd34d;border-color:#92400e}.pill.bad{background:#450a0a;color:#fca5a5;border-color:#991b1b}.pill.grey{background:#1f2937;color:#d1d5db}
-main{padding:14px;max-width:1500px;margin:0 auto}
-h2{font-size:20px;margin:4px 0 12px}
-h3{font-size:15px;margin:14px 0 8px;color:#cfe0f7}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.grid{display:grid;gap:12px}
-.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
-.card.kpi b{display:block;font-size:24px;margin-top:2px}.card.kpi span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;color:var(--mut);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:7px 8px;border-bottom:1px solid #1a4a2d;vertical-align:middle}
-tr:hover td{background:#164a2c}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.neg{color:#fca5a5}.pos{color:#86efac}
-button,.btn{background:var(--acc);color:#1a1200;border:0;border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:13px;font-family:inherit}
-button.sec{background:#1e5a38;color:#fff}button.ok{background:var(--ok);color:#06220f}button.warn{background:var(--warn);color:#1a1200}button.bad{background:var(--bad)}button.sm{padding:4px 8px;font-size:12px}
-button:disabled{opacity:.45;cursor:not-allowed}
-input,select,textarea{background:#082415;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;font-family:inherit;width:100%}
-textarea{min-height:70px}
-label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
-.inline label{margin:0}.inline input,.inline select{width:auto}
-.tbl{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--bg3)}
-.muted{color:var(--mut)}.small{font-size:12px}
-.banner{background:#3b2a05;color:#fcd34d;border:1px solid #92400e;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
-.banner.info{background:#0f3a22;color:#d6f5e0;border-color:#1e7a3c}
-.modal-bg{position:fixed;inset:0;background:rgba(2,8,20,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
-.modal{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:640px;max-height:92vh;overflow:auto}
-.modal h3{margin:0 0 10px;font-size:17px;color:#fff}
-.modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111827;border:1px solid #374151;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:90vw}
-.toast.err{border-color:var(--bad)}
-.tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
-.tabs button{background:#164a2c;color:var(--mut)}.tabs button.on{background:var(--acc);color:#1a1200}
-.sem{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
-.sem.v{background:var(--ok)}.sem.r{background:var(--bad)}.sem.a{background:var(--warn)}
-.chip{display:inline-block;background:#1e5a38;border-radius:6px;padding:2px 6px;font-size:11px;margin:1px}
-.chip.y{background:#854d0e;color:#fef3c7}.chip.r{background:#7f1d1d;color:#fee2e2}
-.search{max-width:280px}
-.pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#061d10;padding:10px;border-radius:8px;border:1px solid var(--line)}
-.login{max-width:420px;margin:60px auto;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:26px 28px}.login h2{margin:0 0 4px}.login p{margin:0 0 14px}.login label{display:block;margin:10px 0 4px;color:var(--mut);font-size:12px}.login input{width:100%}.login .actions{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}.userbox{font-size:12px;color:var(--mut);margin-left:8px}.userbox button{margin-left:6px}
-@media print{header,.noprint{display:none}body{background:#fff;color:#000}.card,.tbl{border-color:#999;background:#fff}td,th{color:#000;border-color:#ccc}}
-</style>
 </head>
 <body>
 <header>
@@ -84,7 +38,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
    efecto económico automáticamente y queda en bitácora.
    ============================================================ */
 'use strict';
-const COLS=['config','equipos','jugadores','partidos','movimientos','sanciones','gastos','bitacora','actas','contadores'];
+const COLS=['config','equipos','jugadores','partidos','movimientos','sanciones','gastos','bitacora','actas','contadores','pagos'];
 const TARIFAS_DEF={jornada:2450,nocturna:2850,repechaje:2450,cuartos:2850,cuartosCopa:2450,semis:3300,semisCopa:3000,final:5800,finalCopa:3500,linave:5800,ambulancia:140,mensualidad:300,cuotaAnual:500,amarillas:450,conmuta:700,conmutaMes:500,inasistSesion:100,inasistCongreso:1500,noDelegar:400,uniforme:500,inscripcion:50,revalidacion:30,cambioNombre:5000,ligaNacional:1500,talonario:100,ultimoLugar:2000};
 const TIPOS_PARTIDO={jornada:'Jornada regular',nocturna:'Jornada nocturna',repechaje:'Repechaje',cuartos:'Cuartos (Liga)',cuartosCopa:'Cuartos (Copa)',semis:'Semifinal (Liga)',semisCopa:'Semifinal (Copa)',final:'Final (Liga)',finalCopa:'Final (Copa)',linave:'Juego LINAVE'};
 const MULTAS={inasistSesion:'Inasistencia a sesión ordinaria',inasistCongreso:'Inasistencia a Congreso',noDelegar:'No delegar juego',uniforme:'Uniforme no registrado',inscripcion:'Inscripción de jugador',revalidacion:'Revalidación de carnet',cambioNombre:'Cambio de nombre de equipo',ligaNacional:'Jugador de Liga Nacional/Ascenso',talonario:'Talonario de cambios',ultimoLugar:'Multa último lugar',cuotaAnual:'Cuota anual de participación',mensualidad:'Mensualidad'};
@@ -157,8 +111,19 @@ const Store={
     this.user=user;
     if(user){ try{ this.uid=(await user.id())||'anon'; const w=await user.can('data.write'); this.canWrite=(w===null)?true:!!w; this.isAdmin=!!(await user.canEdit())||!!(await user.isOwner()); }catch(e){} }
     if(db){ this.mode='db'; this.db=db; this.subscribeAll(); }
-    else { this.mode='local'; this.loadLocal(); this.ready=true; renderAll(); }
+    else { this.mode='local'; this.loadLocal(); const q=new URLSearchParams(location.search); if(q.get('rol')){ this.perfil={rol:q.get('rol'),equipo_id:q.get('equipo')||'',nombre:q.get('nombre')||'Delegado de prueba'}; this.isAdmin=this.perfil.rol==='admin'; this.canWrite=this.isAdmin||this.perfil.rol==='operador'; this.email='prueba@local'; } this.ready=true; renderAll(); }
     updatePills();
+  },
+  /* Comprobantes de pago (imágenes): en Supabase van al bucket privado 'comprobantes'; en modo local se guardan en el registro */
+  async uploadComprobante(blob,path){
+    if(this.mode==='supabase'){ const {error}=await this.sb.storage.from('comprobantes').upload(path,blob,{contentType:blob.type||'image/jpeg',upsert:true}); if(error) throw new Error('No se pudo subir el comprobante: '+error.message); return {imagen:path}; }
+    const dataUrl=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error('No se pudo leer el archivo')); fr.readAsDataURL(blob); });
+    return {imagenData:dataUrl};
+  },
+  async comprobanteUrl(p){
+    if(p.imagenData) return p.imagenData;
+    if(p.imagen&&this.mode==='supabase'){ const {data,error}=await this.sb.storage.from('comprobantes').createSignedUrl(p.imagen,900); if(error) throw new Error(error.message); return data.signedUrl; }
+    return '';
   },
   /* ---- Supabase (aplicación web propia): tabla documentos(col,id,data) + perfiles(rol) ---- */
   async initSupabase(cfg){
@@ -175,6 +140,7 @@ const Store={
     this.perfil=p||{rol:'pendiente'}; const rol=this.perfil.rol||'pendiente';
     this.isAdmin=rol==='admin'; this.canWrite=rol==='admin'||rol==='operador';
     if(rol==='pendiente'){ this.ready=true; updatePills(); renderPendiente(); return; }
+    if(rol==='delegado'&&!['#inicio','#cuenta','#pago','#reportes'].includes(location.hash)) location.hash='#inicio';
     const {data:rows,error:e2}=await this.sb.from('documentos').select('col,id,data');
     if(e2){ toast('No se pudieron leer los datos: '+e2.message,true); }
     COLS.forEach(c=>S[c]={}); (rows||[]).forEach(r=>{ if(S[r.col]) S[r.col][r.id]=r.data; });
@@ -229,9 +195,10 @@ function updatePills(){
   else if(Store.mode==='supabase'){ m.textContent='● En línea'; m.className='pill ok'; }
   else { m.textContent='● Modo local (solo este navegador)'; m.className='pill warn'; }
   const rol=Store.perfil?Store.perfil.rol:(Store.isAdmin?'admin':(Store.canWrite?'operador':'consulta'));
-  r.textContent=(Store.mode==='supabase'&&!Store.perfil)?'':'Rol: '+({admin:'administrador',operador:'operador',consulta:'consulta',delegado:'delegado',pendiente:'pendiente de aprobación'}[rol]||rol);
+  r.textContent=(Store.mode==='supabase'&&!Store.perfil)?'':'Rol: '+({admin:'administrador',operador:'operador',consulta:'consulta',delegado:'delegado de equipo',pendiente:'pendiente de aprobación'}[rol]||rol);
   r.style.display=r.textContent?'':'none';
-  const ub=document.getElementById('userBox'); if(ub){ ub.innerHTML=Store.mode==='supabase'&&Store.email?`${esc(Store.email)}<button type="button" class="sec" id="btnLogout">Salir</button>`:''; const b=document.getElementById('btnLogout'); if(b) b.onclick=()=>Store.logout(); }
+  const ub=document.getElementById('userBox'); if(ub){ ub.innerHTML=(Store.mode==='supabase'&&Store.email?`${esc(Store.email)}<button type="button" class="sec" id="btnLogout">Salir</button>`:'')+(PWA.canInstall()?`<button type="button" class="sec" id="btnInstall">Instalar app</button>`:''); const b=document.getElementById('btnLogout'); if(b) b.onclick=()=>Store.logout(); const bi=document.getElementById('btnInstall'); if(bi) bi.onclick=()=>PWA.install(); }
+  document.body.classList.toggle('delegado',!!(Store.perfil&&Store.perfil.rol==='delegado'));
 }
 
 /* ---------- Utilidades ---------- */
@@ -249,6 +216,17 @@ const movArr=()=>Object.entries(S.movimientos).map(([id,m])=>Object.assign({id},
 const sancArr=()=>Object.entries(S.sanciones).map(([id,s])=>Object.assign({id},s)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
 const gastosArr=()=>Object.entries(S.gastos).map(([id,g])=>Object.assign({id},g)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
 const isActivo=e=>!!e&&(!e.estado||e.estado==='activo'||e.estado==='suspendido');
+/* Pagos reportados por los delegados (pendientes de validación del Tesorero) */
+const pagosArr=()=>Object.entries(S.pagos||{}).map(([id,p])=>Object.assign({id},p)).sort((a,b)=>(b.creadoEn||'').localeCompare(a.creadoEn||''));
+const pagoById=id=>S.pagos&&S.pagos[id]?Object.assign({id},S.pagos[id]):null;
+const pagosPend=eqId=>pagosArr().filter(p=>p.estado==='pendiente'&&(!eqId||p.equipoId===eqId));
+/* Primer filtro de la mora: saldo real + pagos reportados con comprobante aún no validados */
+function estadoEquipo(eqId){ const s=saldo(eqId); const pend=Math.round(pagosPend(eqId).reduce((a,p)=>a+(Number(p.monto)||0),0)*100)/100; const estado=s<-0.004?((s+pend>=-0.004)?'verificacion':'mora'):'aldia'; return {s,pend,estado}; }
+const ESTADO_TXT={aldia:'Al día',mora:'En mora — no habilitado',verificacion:'Pago reportado, por validar'};
+const ESTADO_SEM={aldia:'v',mora:'r',verificacion:'a'};
+const TIPO_PAGO={deposito:'Depósito',transferencia:'Transferencia',efectivo:'Efectivo'};
+const BANCOS=['Atlántida','BAC','Ficohsa','Occidente','Banpaís','Davivienda','Banrural','Otro'];
+function comprimirImagen(file,max){ return new Promise((res,rej)=>{ if(!/^image\//.test(file.type)){ res(file); return; } const img=new Image(); const url=URL.createObjectURL(file); img.onload=()=>{ let w=img.width,h=img.height; const k=Math.min(1,(max||1400)/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(url); c.toBlob(b=>b?res(b):rej(new Error('No se pudo procesar la imagen')),'image/jpeg',.82); }; img.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('El archivo no es una imagen válida')); }; img.src=url; }); }
 const eqName=id=>(S.equipos[id]&&S.equipos[id].nombre)||'—';
 const jName=id=>(S.jugadores[id]&&S.jugadores[id].nombre)||'—';
 function saldo(eqId){ let s=0; for(const m of Object.values(S.movimientos)){ if(m.equipoId!==eqId) continue; if(m.tipo==='cargo') s-=Number(m.monto)||0; else s+=Number(m.monto)||0; } return Math.round(s*100)/100; }
@@ -440,6 +418,7 @@ function renderPendiente(){
 function renderAll(){
   if(Store.mode==='supabase'&&!Store.perfil){ renderLogin(); return; }
   if(Store.mode==='supabase'&&Store.perfil.rol==='pendiente'){ renderPendiente(); return; }
+  if(Store.perfil&&Store.perfil.rol==='delegado'){ renderDelegado(); return; }
   const cur=currentView();
   $('#nav').innerHTML=VIEWS.map(([k,n])=>`<a href="#${k}" class="${k===cur?'on':''}">${n}</a>`).join('');
   const app=$('#app');
@@ -462,6 +441,93 @@ async function renderUsuarios(){
   }catch(e){ box.textContent='No se pudieron cargar los usuarios: '+e.message; }
 }
 window.addEventListener('hashchange',renderAll);
+
+/* ---------- Portal del delegado (móvil) ---------- */
+const DP_VIEWS=[['inicio','Inicio','<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'],['cuenta','Mi cuenta','<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>'],['pago','Reportar pago','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>'],['reportes','Mis reportes','<svg viewBox="0 0 24 24"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v6h6M9 13h6M9 17h6"/></svg>']];
+function dpNav(v){ return `<nav class="dnav noprint">${DP_VIEWS.map(([k,n,i])=>`<a href="#${k}" class="${k===v?'on':''}">${i}<span>${n}</span></a>`).join('')}</nav>`; }
+function dpCrest(e){ return e.logo?`<img src="${e.logo}" alt="">`:`<div class="crest">${esc((e.corto||e.nombre||'?').replace(/[^A-Za-zÁ-ú0-9 ]/g,'').split(' ').map(w=>w[0]||'').join('').slice(0,3).toUpperCase())}</div>`; }
+function dpEstadoChip(x){ const cls=x.estado==='aldia'?'ok':x.estado==='mora'?'mora':'ver'; const txt=x.estado==='aldia'?'Al día':x.estado==='mora'?'En mora':'Pago por validar'; return `<span class="dp-estado ${cls}"><span class="sem ${ESTADO_SEM[x.estado]}" style="margin:0"></span>${txt}</span>`; }
+function renderDelegado(){
+  const eqId=Store.perfil.equipo_id; const e=(eqId&&S.equipos[eqId])?Object.assign({id:eqId},S.equipos[eqId]):null;
+  $('#nav').innerHTML='';
+  if(!e){ $('#app').innerHTML=`<div class="login"><h2>Hola${Store.perfil.nombre?', '+esc(Store.perfil.nombre.split('—')[0].trim()):''}</h2><p>Tu cuenta es de delegado, pero todavía no tiene equipo asignado. Pedile a la Junta Directiva que te asigne tu equipo (Configuración → Usuarios) y volvé a entrar.</p><div class="actions"><button type="button" class="sec" id="btnRecheck">Ya me asignaron equipo</button><button type="button" class="sec" id="btnLogout2">Salir</button></div></div>`; $('#btnRecheck').onclick=async()=>{ if(Store.sb){ const {data:{session}}=await Store.sb.auth.getSession(); if(session) await Store.afterLogin(session); } }; $('#btnLogout2').onclick=()=>Store.logout(); return; }
+  const raw=(location.hash||'#inicio').slice(1); const v=DP_VIEWS.some(x=>x[0]===raw)?raw:'inicio';
+  const x=estadoEquipo(e.id);
+  let h='';
+  if(v==='inicio'){
+    const pend=pagosPend(e.id); const ult=movArr().filter(m=>m.equipoId===e.id).slice(-5).reverse();
+    const prox=partidosArr().filter(p=>p.estado!=='jugado'&&(p.localId===e.id||p.visitaId===e.id)).slice(0,3);
+    h=`<div class="dp-hero"><div class="eq">${dpCrest(e)}<div><b>${esc(e.nombre)}</b><span>${esc(liga().torneo)} · ${esc(Store.perfil.nombre||Store.email||'')}</span></div></div>
+      <div class="dp-saldo"><div><div class="l">${x.s<0?'Tu equipo debe':x.s>0?'Saldo a favor':'Saldo'}</div><div class="n ${x.s<0?'neg':'pos'}">${L(Math.abs(x.s))}</div></div>${dpEstadoChip(x)}</div>
+      ${x.estado==='mora'?`<p class="small" style="margin:10px 0 0;color:#ffc1c1">Con saldo en mora el equipo no está habilitado para jugar (Reglamento Art. 31.2). Reportá tu pago con el comprobante y el Tesorero lo valida.</p>`:x.estado==='verificacion'?`<p class="small" style="margin:10px 0 0;color:#ffd9a6">Reportaste ${L(x.pend)} que el Tesorero aún no valida. Cuando lo valide, el saldo se actualiza y recibís tu recibo.</p>`:''}
+      <div class="dp-cta"><button data-go="pago">Reportar un pago</button><button class="sec" data-go="cuenta">Estado de cuenta</button></div></div>
+      ${pend.length?`<h3>Pagos en verificación</h3><div class="dp-list">${pend.map(p=>`<div class="dp-item pend"><div class="t">${TIPO_PAGO[p.tipo]||'Pago'} · ${esc(p.banco||'')}</div><div class="s">${fdate(p.fecha)} · Ref. ${esc(p.ref||'—')} · pendiente de validar</div><div class="m">${L(p.monto)}</div></div>`).join('')}</div>`:''}
+      ${prox.length?`<h3>Próximos partidos</h3><div class="dp-list">${prox.map(p=>`<div class="dp-item"><div class="t">${esc(eqName(p.localId))} vs ${esc(eqName(p.visitaId))}</div><div class="s">${fdate(p.fecha)}${p.hora?' · '+esc(p.hora):''}${p.cancha?' · Cancha '+esc(p.cancha):''} · Jornada ${p.jornada||''}</div></div>`).join('')}</div>`:''}
+      <h3>Últimos movimientos</h3><div class="dp-list">${ult.map(m=>`<div class="dp-item"><div class="t">${esc(m.concepto)}</div><div class="s">${fdate(m.fecha)}${m.recibo?' · Recibo '+esc(m.recibo):''}</div><div class="m ${m.tipo==='cargo'?'neg':'pos'}">${m.tipo==='cargo'?'−':'+'}${L(m.monto)}</div></div>`).join('')||'<div class="dp-item"><div class="t muted">Sin movimientos todavía.</div></div>'}</div>
+      <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div class="small muted">${esc(Store.email||'')}</div><div class="row">${PWA.canInstall()?`<button type="button" class="sm sec" id="btnInstall2">Instalar app</button>`:''}<button type="button" class="sm sec" id="btnLogout3">Salir</button></div></div>${PWA.iosHint()}</div>`;
+  } else if(v==='cuenta'){
+    let s=0; const ms=movArr().filter(m=>m.equipoId===e.id);
+    const rows=ms.map(m=>{ const c=m.tipo==='cargo'?Number(m.monto):0,a=m.tipo!=='cargo'?Number(m.monto):0; s+=a-c; return {m,c,a,s}; }).reverse();
+    h=`<h2 style="margin-top:6px">Estado de cuenta</h2><div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(e.nombre)}</b><div class="small muted">${ms.length} movimientos · al ${fdate(today())}</div></div><div style="text-align:right"><span class="small muted">Saldo</span><br><b style="font-family:var(--fh);font-size:24px" class="${x.s<0?'neg':'pos'}">${L(x.s)}</b></div></div></div>
+      <div class="dp-list">${rows.map(r=>`<div class="dp-item"><div class="t">${esc(r.m.concepto)}</div><div class="s">${fdate(r.m.fecha)}${r.m.recibo?' · Recibo '+esc(r.m.recibo):''}${r.m.ref?' · Ref. '+esc(r.m.ref):''} · saldo ${L(r.s)}</div><div class="m ${r.c?'neg':'pos'}">${r.c?'−'+L(r.c):'+'+L(r.a)}</div></div>`).join('')||'<div class="dp-item"><div class="t muted">Sin movimientos todavía.</div></div>'}</div>`;
+  } else if(v==='pago'){
+    h=`<h2 style="margin-top:6px">Reportar un pago</h2><p class="small muted" style="margin-top:-6px">Depositá o transferí a la cuenta de la Liga y reportalo aquí con la foto del comprobante. El Tesorero lo valida contra el banco y te emite el recibo.</p>
+      <form id="fPago" class="card">
+      <div class="dp-steps"><div class="on"><b>1</b>Datos del pago</div><div id="st2"><b>2</b>Comprobante</div><div id="st3"><b>3</b>Enviar</div></div>
+      <div class="row" style="margin-top:6px"><div style="flex:1"><label>Tipo</label><select name="tipo"><option value="deposito">Depósito</option><option value="transferencia">Transferencia / ACH</option></select></div><div style="flex:1"><label>Banco</label><select name="banco">${BANCOS.map(b=>`<option>${b}</option>`).join('')}</select></div></div>
+      <div class="row"><div style="flex:1"><label>Fecha del pago</label><input name="fecha" type="date" value="${today()}" max="${today()}" required></div><div style="flex:1"><label>Monto (L)</label><input name="monto" type="number" inputmode="decimal" step="0.01" min="1" placeholder="0.00" required></div></div>
+      <label>No. de boleta o referencia</label><input name="ref" required minlength="3" placeholder="Número que aparece en la boleta o en la transferencia" autocomplete="off">
+      <label>Nota (opcional)</label><input name="nota" placeholder="Ej. jornada 5 y mensualidad de marzo">
+      <label>Foto del comprobante</label><div class="dp-foto" id="fotoBox"><input type="file" name="foto" accept="image/*,application/pdf" capture="environment"><div id="fotoPrev"><div style="font-size:30px">📷</div>Tocá para tomar la foto o elegir la imagen de la boleta</div></div>
+      <div class="dp-calc" id="pagoCalc"></div>
+      <div class="actions" style="margin-top:14px"><button type="submit" id="btnEnviar" style="width:100%;min-height:48px;font-size:16px">Enviar reporte al Tesorero</button></div></form>`;
+  } else {
+    const ps=pagosArr().filter(p=>p.equipoId===e.id);
+    h=`<h2 style="margin-top:6px">Mis reportes de pago</h2><div class="dp-list">${ps.map(p=>`<div class="dp-item ${p.estado==='pendiente'?'pend':p.estado==='validado'?'val':p.estado==='rechazado'?'rech':''}"><div class="t">${TIPO_PAGO[p.tipo]||'Pago'} · ${esc(p.banco||'')} <span class="pill ${p.estado==='pendiente'?'warn':p.estado==='validado'?'ok':p.estado==='rechazado'?'bad':'grey'}">${p.estado==='pendiente'?'por validar':esc(p.estado)}</span></div><div class="s">${fdate(p.fecha)} · Ref. ${esc(p.ref||'—')}${p.recibo?' · Recibo '+esc(p.recibo):''}${p.motivoRechazo?`<br><span style="color:#ffc1c1">Motivo: ${esc(p.motivoRechazo)}</span>`:''}${p.nota?`<br>${esc(p.nota)}`:''}<br><span class="row" style="gap:6px;margin-top:4px">${p.imagen||p.imagenData?`<button type="button" class="sm sec" data-act="pago-ver" data-id="${p.id}">Ver comprobante</button>`:''}${p.estado==='pendiente'?`<button type="button" class="sm sec" data-act="pago-anular" data-id="${p.id}">Anular</button>`:''}${p.estado==='rechazado'?`<button type="button" class="sm" data-go="pago">Reportar de nuevo</button>`:''}</span></div><div class="m">${L(p.monto)}</div></div>`).join('')||'<div class="dp-item"><div class="t muted">Todavía no reportaste pagos.</div><div class="s"><button type="button" class="sm" data-go="pago">Reportar un pago</button></div></div>'}</div>`;
+  }
+  $('#app').innerHTML=h+dpNav(v);
+  bindDelegado($('#app'),e,x);
+  window.scrollTo(0,0);
+}
+function bindDelegado(root,e,x){
+  root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ location.hash='#'+b.dataset.go; });
+  root.querySelectorAll('[data-act]').forEach(b=>b.onclick=async ev=>{ ev.preventDefault(); const a=b.dataset.act; try{ if(a==='pago-ver') await ACTS['pago-ver'](b.dataset); else if(a==='pago-anular'){ const p=pagoById(b.dataset.id); if(!p||p.estado!=='pendiente') return; openModal('Anular reporte',`<p>¿Anular el reporte de ${L(p.monto)} (ref. ${esc(p.ref||'—')})? Podés volver a reportarlo después.</p>`,async()=>{ await Store.update('pagos',p.id,{estado:'anulado',anuladoEn:new Date().toISOString()}); toast('Reporte anulado'); renderAll(); },{okText:'Anular'}); } }catch(err){ toast(err.message,true); } });
+  const bl=root.querySelector('#btnLogout3'); if(bl) bl.onclick=()=>Store.logout();
+  const bi=root.querySelector('#btnInstall2'); if(bi) bi.onclick=()=>PWA.install();
+  const f=root.querySelector('#fPago'); if(!f) return;
+  let blob=null, isPdf=false;
+  const calc=()=>{ const m=Number(f.monto.value)||0; const box=root.querySelector('#pagoCalc'); const after=x.s+m; const dup=pagosArr().some(p=>p.equipoId===e.id&&p.estado!=='anulado'&&p.estado!=='rechazado'&&f.ref.value.trim()&&p.ref===f.ref.value.trim());
+    box.innerHTML=`<div class="row" style="justify-content:space-between"><span>Saldo actual</span><b class="${x.s<0?'neg':'pos'}">${L(x.s)}</b></div>${x.pend?`<div class="row small muted" style="justify-content:space-between"><span>Ya reportado, por validar</span><span>${L(x.pend)}</span></div>`:''}<div class="row" style="justify-content:space-between"><span>Después de este pago</span><b class="${after<-0.004?'neg':'pos'}">${L(after)}</b></div><div class="small" style="margin-top:6px;${after<-0.004?'color:#ffd9a6':'color:#9ff5cb'}">${m<=0?'Escribí el monto del pago.':after<-0.004?`Pago parcial: el equipo seguiría en mora por ${L(-after)}.`:x.s<-0.004?'Con este pago el equipo queda al día (cuando el Tesorero lo valide).':'El equipo queda con saldo a favor.'}</div>${dup?'<div class="small" style="margin-top:6px;color:#ffc1c1">Ya existe un reporte con esa referencia.</div>':''}`;
+    root.querySelector('#st3').classList.toggle('on',!!blob&&m>0&&f.ref.value.trim().length>=3);
+  };
+  f.monto.oninput=calc; f.ref.oninput=calc; calc();
+  const inp=f.querySelector('input[name=foto]'); const box=root.querySelector('#fotoBox'); box.onclick=ev=>{ if(ev.target!==inp) inp.click(); };
+  inp.onchange=async()=>{ const file=inp.files&&inp.files[0]; if(!file) return; const prev=root.querySelector('#fotoPrev'); prev.innerHTML='Procesando…'; try{ if(file.size>12*1024*1024) throw new Error('El archivo pesa más de 12 MB.'); isPdf=file.type==='application/pdf'; blob=isPdf?file:await comprimirImagen(file,1400); if(isPdf&&blob.size>5*1024*1024) throw new Error('El PDF pesa más de 5 MB.'); prev.innerHTML=isPdf?`<div style="font-size:30px">📄</div>${esc(file.name)} · ${(blob.size/1024).toFixed(0)} KB<br><span class="small">Tocá para cambiarlo</span>`:`<img src="${URL.createObjectURL(blob)}" alt="comprobante"><span class="small">${(blob.size/1024).toFixed(0)} KB · tocá para cambiarla</span>`; root.querySelector('#st2').classList.add('on'); }catch(err){ blob=null; prev.innerHTML=`<div style="font-size:30px">📷</div>${esc(err.message)}`; } calc(); };
+  f.onsubmit=async ev=>{ ev.preventDefault(); const v=Object.fromEntries(new FormData(f)); const monto=Math.round(Number(v.monto)*100)/100;
+    try{
+      if(!(monto>0)) throw new Error('Escribí el monto del pago.');
+      if(monto>250000) throw new Error('El monto parece demasiado alto; revisalo.');
+      if(v.fecha>today()) throw new Error('La fecha del pago no puede ser futura.');
+      if(v.fecha<addDays(today(),-120)) throw new Error('El pago tiene más de 120 días; consultá directamente con el Tesorero.');
+      const ref=(v.ref||'').trim(); if(ref.length<3) throw new Error('Escribí el número de boleta o referencia.');
+      if(pagosArr().some(p=>p.equipoId===e.id&&p.estado!=='anulado'&&p.estado!=='rechazado'&&p.ref===ref)) throw new Error('Ya reportaste un pago con esa referencia.');
+      if(!blob) throw new Error('Falta la foto del comprobante.');
+      const btn=root.querySelector('#btnEnviar'); btn.disabled=true; btn.textContent='Enviando…';
+      const id=Store.newId(); const path=`${e.id}/${id}${isPdf?'.pdf':'.jpg'}`;
+      const img=await Store.uploadComprobante(blob,path);
+      const rec=Object.assign({equipoId:e.id,fecha:v.fecha,monto,tipo:v.tipo,banco:v.banco,ref,nota:(v.nota||'').trim(),estado:'pendiente',cubreMora:x.s<-0.004&&(x.s+x.pend+monto>=-0.004),saldoAlReportar:x.s,creadoPor:Store.uid,creadoNombre:Store.perfil.nombre||Store.email||'',creadoEn:new Date().toISOString()},img);
+      await Store.set('pagos',id,rec);
+      toast('Reporte enviado al Tesorero'); location.hash='#reportes';
+    }catch(err){ toast(err.message||String(err),true); const btn=root.querySelector('#btnEnviar'); if(btn){ btn.disabled=false; btn.textContent='Enviar reporte al Tesorero'; } }
+  };
+}
+
+/* ---------- App instalable (PWA) ---------- */
+const PWA={ deferred:null, canInstall(){ return !!this.deferred; }, async install(){ if(!this.deferred) return; this.deferred.prompt(); try{ await this.deferred.userChoice; }catch(e){} this.deferred=null; updatePills(); },
+  isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream; }, standalone(){ return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; },
+  iosHint(){ return (this.isIOS()&&!this.standalone())?`<p class="small muted" style="margin:8px 0 0">Para instalar la app en iPhone: tocá <b>Compartir</b> (el cuadrado con flecha) y luego <b>Añadir a pantalla de inicio</b>.</p>`:''; } };
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); PWA.deferred=e; updatePills(); });
+if('serviceWorker' in navigator&&location.protocol==='https:'){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
 function tabs(view,list){ const cur=subtab[view]||list[0][0]; return `<div class="tabs">${list.map(([k,n])=>`<button type="button" class="${k===cur?'on':''}" data-tab="${view}:${k}">${n}</button>`).join('')}</div>`; }
 function curTab(view,def){ return subtab[view]||def; }
 
@@ -481,10 +547,11 @@ function vTablero(){
     <div class="card kpi"><span>Ingresos registrados</span><b class="pos">${L(caja)}</b></div>
     <div class="card kpi"><span>Gastos registrados</span><b>${L(gastos)}</b></div>
     <div class="card kpi"><span>Jugadores suspendidos</span><b>${susp.length}</b></div>
+    ${pagosPend().length?`<div class="card kpi" style="border-color:rgba(255,159,28,.5)"><span>Pagos reportados por validar</span><b class="${pagosPend().length?'':''}" style="color:#ffd9a6">${pagosPend().length} <small style="font-size:14px;font-family:var(--fb)">· ${L(pagosPend().reduce((a,p)=>a+Number(p.monto),0))}</small></b><a href="#tesoreria" class="small" data-act="go-pagos">Ir a validarlos</a></div>`:''}
   </div>
   <div class="grid g2" style="margin-top:12px">
     <div class="card"><h3 style="margin-top:0">Semáforo de solvencia</h3><div class="tbl"><table><tr><th>Equipo</th><th class="num">Saldo</th><th>Estado</th></tr>
-    ${eqs.map(e=>{const s=saldo(e.id);return `<tr><td>${eqLogo(e,20)}${esc(e.nombre)}</td><td class="num ${s<0?'neg':'pos'}">${L(s)}</td><td><span class="sem ${s<0?'r':'v'}"></span>${s<0?'En mora — no habilitado':'Al día'}</td></tr>`;}).join('')||'<tr><td colspan=3 class="muted">Sin equipos registrados. Andá a Configuración para cargarlos.</td></tr>'}</table></div></div>
+    ${eqs.map(e=>{const x=estadoEquipo(e.id);return `<tr><td>${eqLogo(e,20)}${esc(e.nombre)}</td><td class="num ${x.s<0?'neg':'pos'}">${L(x.s)}</td><td><span class="sem ${ESTADO_SEM[x.estado]}"></span>${ESTADO_TXT[x.estado]}${x.estado==='verificacion'?` <span class="small muted">(${L(x.pend)})</span>`:''}</td></tr>`;}).join('')||'<tr><td colspan=3 class="muted">Sin equipos registrados. Andá a Configuración para cargarlos.</td></tr>'}</table></div></div>
     <div class="card"><h3 style="margin-top:0">Próximos partidos</h3><div class="tbl"><table><tr><th>Fecha</th><th>J</th><th>Partido</th><th>Cancha</th><th>Hora</th></tr>
     ${prox.map(p=>`<tr><td>${fdate(p.fecha)}</td><td>${p.jornada||''}</td><td>${esc(eqName(p.localId))} vs ${esc(eqName(p.visitaId))}</td><td>${p.cancha||''}</td><td>${p.hora||''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Sin partidos programados.</td></tr>'}</table></div></div>
   </div>
@@ -590,15 +657,23 @@ function vDisciplina(){
 const RUBROS=['Arbitraje','Canchas','Ambulancia / paramédicos','Trofeos y premiación','Papelería y carnets','Convivio y eventos','Transporte y viáticos','Comisiones bancarias','Otros'];
 function vTesoreria(){
   const t=curTab('tesoreria','estado'); const tt=tarifas();
-  let h=`<h2>Tesorería</h2>`+tabs('tesoreria',[['estado','Estado de cuenta por equipo'],['libro','Libro diario y consultas'],['corte','Corte de caja'],['gastos','Egresos de la Liga'],['cargos','Cargos periódicos y multas']]);
-  if(t==='estado'){
+  const nPend=pagosPend().length;
+  let h=`<h2>Tesorería</h2>`+tabs('tesoreria',[['estado','Estado de cuenta por equipo'],['pagos',`Pagos reportados${nPend?` <span class="badge">${nPend}</span>`:''}`],['libro','Libro diario y consultas'],['corte','Corte de caja'],['gastos','Egresos de la Liga'],['cargos','Cargos periódicos y multas']]);
+  if(t==='pagos'){
+    const ps=pagosArr(); const pend=ps.filter(p=>p.estado==='pendiente'), hist=ps.filter(p=>p.estado!=='pendiente').slice(0,60);
+    const fila=p=>{ const e=S.equipos[p.equipoId]||{}; const x=estadoEquipo(p.equipoId); return `<tr><td>${fdate(p.fecha)}<div class="small muted">reportado ${p.creadoEn?fdate(p.creadoEn.slice(0,10)):''}</div></td><td>${eqLogo(e,20)}<b>${esc(e.nombre||'—')}</b><div class="small muted">${esc(p.creadoNombre||'')}</div></td><td>${TIPO_PAGO[p.tipo]||esc(p.tipo||'')} · ${esc(p.banco||'')}<div class="small muted">Ref. ${esc(p.ref||'—')}</div></td><td class="num"><b>${L(p.monto)}</b></td><td><span class="sem ${x.s<0?'r':'v'}"></span>${L(x.s)}${p.estado==='pendiente'?`<div class="small ${p.cubreMora?'pos':'muted'}">${p.cubreMora?'Cubre la mora':x.s<0?'Pago parcial':'Sin mora'}</div>`:''}</td><td>${p.imagen||p.imagenData?`<button class="sm sec" data-act="pago-ver" data-id="${p.id}">Ver comprobante</button>`:'<span class="small muted">sin imagen</span>'}</td><td>${p.estado==='pendiente'?`<span class="pill warn">pendiente</span>`:p.estado==='validado'?`<span class="pill ok">validado</span>`:p.estado==='rechazado'?`<span class="pill bad" title="${esc(p.motivoRechazo||'')}">rechazado</span>`:`<span class="pill grey">${esc(p.estado)}</span>`}${p.motivoRechazo?`<div class="small muted">${esc(p.motivoRechazo)}</div>`:''}${p.recibo?`<div class="small"><span class="chip">${esc(p.recibo)}</span></div>`:''}</td><td class="noprint" style="white-space:nowrap">${p.estado==='pendiente'&&Store.canWrite?`<button class="sm ok" data-act="pago-val" data-id="${p.id}">Validar</button> <button class="sm bad" data-act="pago-rech" data-id="${p.id}">Rechazar</button>`:''}${p.estado==='validado'&&p.movimientoId?`<button class="sm sec" data-act="recibo" data-id="${p.movimientoId}">Recibo</button>`:''}</td></tr>`; };
+    h+=`<p class="small muted">Los delegados reportan sus depósitos y transferencias con foto del comprobante. Mientras un pago está pendiente, el equipo aparece en ámbar en el semáforo ("por validar"). Al validarlo se registra el abono y se emite el recibo; al rechazarlo, el delegado ve el motivo.</p>
+    <h3 style="margin-top:4px">Pendientes de validar (${pend.length})</h3><div class="tbl"><table><tr><th>Fecha del pago</th><th>Equipo</th><th>Medio</th><th class="num">Monto</th><th>Saldo actual</th><th>Comprobante</th><th>Estado</th><th></th></tr>${pend.map(fila).join('')||'<tr><td colspan=8 class="muted">No hay pagos pendientes de validar.</td></tr>'}</table></div>
+    <h3>Historial (${hist.length})</h3><div class="tbl"><table><tr><th>Fecha del pago</th><th>Equipo</th><th>Medio</th><th class="num">Monto</th><th>Saldo</th><th>Comprobante</th><th>Estado</th><th></th></tr>${hist.map(fila).join('')||'<tr><td colspan=8 class="muted">Todavía no hay pagos validados ni rechazados.</td></tr>'}</table></div>`;
+  }
+  else if(t==='estado'){
     const eq=subtab.eqCta||(equiposArr()[0]||{}).id||'';
     h+=`<div class="row noprint" style="margin-bottom:10px">${selEquipos('eq',eq,'data-eqcta="1"')}<button data-act="dep-new" data-eq="${eq}">+ Registrar pago / depósito</button><button class="sec" data-act="cargo-new" data-eq="${eq}">+ Cargo manual</button><button class="sec" data-act="nc-new" data-eq="${eq}">+ Nota de crédito (JD)</button><button class="sec" data-act="copy-cta" data-eq="${eq}">Copiar</button><button class="sec" data-act="dl-cta" data-eq="${eq}">Descargar estado (HTML)</button></div>`;
     { const eqs=equiposArr(); const res=eqs.map(e=>{let c=0,a=0,n=0,ult='';movArr().filter(m=>m.equipoId===e.id).forEach(m=>{if(m.tipo==='cargo')c+=Number(m.monto);else if(m.tipo==='nc')n+=Number(m.monto);else{a+=Number(m.monto);if((m.fecha||'')>ult)ult=m.fecha;}});return {e,c,a,n,s:a+n-c,ult};});
       const act=res.filter(r=>isActivo(r.e)); const mora=act.filter(r=>r.s<0), favor=act.filter(r=>r.s>0);
       const open=subtab.resSaldos!==false;
       h+=`<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>Resumen de saldos — ${act.length} equipos activos</b><div class="row"><span class="pill bad">${mora.length} en mora · ${L(mora.reduce((x,r)=>x+r.s,0))}</span><span class="pill ok">${favor.length} con saldo a favor · ${L(favor.reduce((x,r)=>x+r.s,0))}</span><span class="pill">${act.length-mora.length-favor.length} en cero</span><button class="sm sec noprint" data-act="res-toggle">${open?'Ocultar detalle':'Ver detalle'}</button></div></div>
-      ${open?`<div class="tbl" style="margin-top:8px;max-height:340px"><table><tr><th>Equipo</th><th class="num">Cargos</th><th class="num">Depósitos</th><th class="num">N/C</th><th class="num">Saldo</th><th>Último pago</th><th>Estado</th></tr>${res.sort((x,y)=>x.s-y.s).map(r=>`<tr style="cursor:pointer" data-act="res-eq" data-id="${r.e.id}" ${r.e.id===eq?'class="on"':''}><td>${eqLogo(r.e,18)}${esc(r.e.nombre)}${r.e.estado&&r.e.estado!=='activo'?` <span class="pill grey">${esc(r.e.estado)}</span>`:''}</td><td class="num">${L(r.c)}</td><td class="num">${L(r.a)}</td><td class="num">${r.n?L(r.n):''}</td><td class="num ${r.s<0?'neg':'pos'}"><b>${L(r.s)}</b></td><td class="small">${r.ult?fdate(r.ult):'—'}</td><td><span class="sem ${r.s<0?'r':'v'}"></span>${r.s<0?'Mora':r.s>0?'A favor':'Al día'}</td></tr>`).join('')}<tr><td><b>Totales</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.c,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.a,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.n,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.s,0))}</b></td><td colspan=2></td></tr></table></div>`:''}</div>`; }
+      ${open?`<div class="tbl" style="margin-top:8px;max-height:340px"><table><tr><th>Equipo</th><th class="num">Cargos</th><th class="num">Depósitos</th><th class="num">N/C</th><th class="num">Saldo</th><th>Último pago</th><th>Estado</th></tr>${res.sort((x,y)=>x.s-y.s).map(r=>`<tr style="cursor:pointer" data-act="res-eq" data-id="${r.e.id}" ${r.e.id===eq?'class="on"':''}><td>${eqLogo(r.e,18)}${esc(r.e.nombre)}${r.e.estado&&r.e.estado!=='activo'?` <span class="pill grey">${esc(r.e.estado)}</span>`:''}</td><td class="num">${L(r.c)}</td><td class="num">${L(r.a)}</td><td class="num">${r.n?L(r.n):''}</td><td class="num ${r.s<0?'neg':'pos'}"><b>${L(r.s)}</b></td><td class="small">${r.ult?fdate(r.ult):'—'}</td><td>${(x=>`<span class="sem ${ESTADO_SEM[x.estado]}"></span>${x.estado==='verificacion'?'Por validar':x.estado==='mora'?'Mora':r.s>0?'A favor':'Al día'}`)(estadoEquipo(r.e.id))}</td></tr>`).join('')}<tr><td><b>Totales</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.c,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.a,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.n,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.s,0))}</b></td><td colspan=2></td></tr></table></div>`:''}</div>`; }
     if(eq){
       let s=0; const ms=movArr().filter(m=>m.equipoId===eq);
       const rows=ms.map(m=>{const c=m.tipo==='cargo'?Number(m.monto):0,a=m.tipo!=='cargo'?Number(m.monto):0;s+=a-c;return `<tr><td>${fdate(m.fecha)}</td><td class="small">${m.recibo?`<span class="chip">${esc(m.recibo)}</span>`:''}</td><td>${esc(m.concepto)}${m.ref?` <span class="small muted">(${esc(m.ref)})</span>`:''}${m.tipo==='nc'?` <span class="chip">N/C aprobada: ${esc(m.aprobadoPor||'')}</span>`:''}</td><td class="num neg">${c?L(c):''}</td><td class="num pos">${a?L(a):''}</td><td class="num ${s<0?'neg':'pos'}">${L(s)}</td><td class="noprint" style="white-space:nowrap">${m.tipo!=='cargo'?`<button class="sm sec" data-act="recibo" data-id="${m.id}">Recibo</button>`:''} ${Store.isAdmin&&m.origen!=='auto'?`<button class="sm bad" data-act="mov-del" data-id="${m.id}">✕</button>`:''}</td></tr>`;}).join('');
@@ -684,7 +759,7 @@ function bindActions(root){
   const jq=root.querySelector('[data-jugeq]'); if(jq) jq.onchange=()=>{ subtab.jugEq=jq.value; renderAll(); };
   const js=root.querySelector('[data-jsel]'); if(js) js.onchange=()=>{ subtab.jornada=js.value; renderAll(); };
   const ec=root.querySelector('[data-eqcta]'); if(ec) ec.onchange=()=>{ subtab.eqCta=ec.value; renderAll(); };
-  root.querySelectorAll('[data-act]').forEach(b=>b.onclick=e=>{ if(b.tagName==='A'){ if(b.dataset.act==='eq-cta'){ subtab.eqCta=b.dataset.id; subtab.tesoreria='estado'; } return; } e.preventDefault(); ACTS[b.dataset.act]&&ACTS[b.dataset.act](b.dataset).catch(err=>{console.error(err);toast(err.message||String(err),true);}); });
+  root.querySelectorAll('[data-act]').forEach(b=>b.onclick=e=>{ if(b.tagName==='A'){ if(b.dataset.act==='eq-cta'){ subtab.eqCta=b.dataset.id; subtab.tesoreria='estado'; } else if(b.dataset.act==='go-pagos'){ subtab.tesoreria='pagos'; } return; } e.preventDefault(); ACTS[b.dataset.act]&&ACTS[b.dataset.act](b.dataset).catch(err=>{console.error(err);toast(err.message||String(err),true);}); });
   const fS=root.querySelector('#fSanc'); if(fS){
     const ap=fS.querySelector('#sAplica'), sc=fS.querySelector('#sCat'), pv=fS.querySelector('#sPreview');
     const refresh=()=>{ const a=ap.value; fS.querySelector('#sJug').style.display=a==='jugador'?'':'none'; fS.querySelector('#sDir').style.display=a==='directivo'?'':'none'; fS.querySelector('#sEq').style.display=a==='jugador'?'none':''; let first=null; [...sc.options].forEach(o=>{ const ok=o.dataset.aplica===a; o.hidden=!ok; o.disabled=!ok; if(ok&&!first) first=o; }); if(sc.selectedOptions[0]&&sc.selectedOptions[0].disabled&&first) sc.value=first.value; preview(); };
@@ -779,6 +854,21 @@ const ACTS={
   async 's-edit'(d){ if(!guard()) return; const s=S.sanciones[d.id]; const catJ=catalogo().filter(c=>c.aplica===(s.aplica||'jugador')); openModal('Dictamen de la Comisión de Disciplina',`<p class="small muted">La Comisión ratifica o recalifica la falta. Al cambiar la falta se recalculan pena, reincidencia y multa.</p><label>Falta (catálogo)</label><select name="catId">${catJ.map(c=>`<option value="${c.id}" ${c.id===s.catId?'selected':''}>${esc(c.art)} — ${esc(c.falta)}</option>`).join('')}</select><label>${s.unidad==='dias'?'Días':'Partidos'} de suspensión (ajuste final)</label><input name="pena" type="number" min="0" value="${s.unidad==='dias'?(s.dias||0):(s.partidos||1)}"><label><input type="checkbox" name="noConmuta" style="width:auto" ${s.noConmuta||s.agresionArbitro?'checked':''}> No conmutable (agresión al árbitro)</label><label>Resolución / observaciones</label><textarea name="resolucion">${esc(s.resolucion||'')}</textarea>`,async v=>{ const c=catItem(v.catId)||{}; const patch={catId:v.catId,art:c.art||s.art,motivo:`${c.art||''} — ${c.falta||s.motivo}`,noConmuta:!!v.noConmuta,agresionArbitro:!!v.noConmuta,resolucion:v.resolucion,pendienteDictamen:false,dictamenUid:Store.uid,dictamenTs:new Date().toISOString()}; if(s.unidad==='dias'){ patch.dias=Number(v.pena)||0; patch.fechaFin=addDays(s.fecha||today(),patch.dias); } else patch.partidos=Number(v.pena)||1; if(Number(c.multa)>0&&c.id!==s.catId) await cargo(s.equipoId,`Multa ${c.art} — ${c.falta}`,c.multa,{origen:'auto',sancionId:d.id,clase:'multaCP'}); await Store.update('sanciones',d.id,patch); await log('Dictamen disciplina',`${s.jugadorId?jName(s.jugadorId):s.persona}: ${v.pena} ${s.unidad==='dias'?'días':'partidos'} — ${patch.motivo}`); renderAll(); }); },
   async 's-anular'(d){ if(!guardAdmin()) return; const s=S.sanciones[d.id]; openModal('Anular sanción',`<label>Motivo de la anulación (resolución JD / Comisión Permanente)</label><input name="motivo" required>`,async v=>{ await Store.update('sanciones',d.id,{estado:'anulada',anuladaMotivo:v.motivo,anuladaUid:Store.uid}); if(s.jugadorId) await recalcSuspendido(s.jugadorId); await log('Sanción anulada',`${s.jugadorId?jName(s.jugadorId):(s.persona||eqName(s.equipoId))}: ${v.motivo}`); renderAll(); }); },
   async 'dep-new'(d){ if(!guard()) return; openModal('Registrar pago / depósito',`<label>Equipo</label>${selEquipos('equipoId',d.eq,'required')}<div class="row"><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${today()}" required></div><div style="flex:1"><label>Monto (L)</label><input name="monto" type="number" step="0.01" min="0.01" required></div></div><div class="row"><div style="flex:1"><label>Banco / medio</label><select name="banco"><option>Atlántida</option><option>BAC</option><option>Ficohsa</option><option>Occidente</option><option>Banpaís</option><option>Davivienda</option><option>Efectivo a Tesorería</option><option>Otro</option></select></div><div style="flex:1"><label>Referencia / No. de depósito o ACH</label><input name="ref" required></div></div><label>Concepto</label><input name="concepto" value="Pago de cuotas y jornadas"><label>Recibido por</label><input name="recibidoPor" placeholder="Nombre del tesorero(a)"><p class="small muted">Se emite recibo de pago con número correlativo.</p>`,async v=>{ const n=await correlativo('recibos'); const rec=`R-${liga().temporada}-${padN(n,4)}`; const id=await abono(v.equipoId,'deposito',`${v.concepto||'Pago'} — ${v.banco}`,v.monto,{fecha:v.fecha,ref:v.ref,banco:v.banco,recibo:rec,recibidoPor:v.recibidoPor||''}); await log('Pago recibido',`${rec} ${eqName(v.equipoId)} ${L(v.monto)} ${v.banco} ref ${v.ref}`); subtab.eqCta=v.equipoId; toast(`Pago registrado · recibo ${rec}`); renderAll(); setTimeout(()=>ACTS.recibo({id}),150); },{okText:'Registrar y emitir recibo'}); },
+  async 'go-pagos'(){ subtab.tesoreria='pagos'; location.hash='#tesoreria'; renderAll(); },
+  async 'pago-ver'(d){ const p=pagoById(d.id); if(!p) return; openModal(`Comprobante — ${eqName(p.equipoId)} · ${L(p.monto)}`,`<p class="small muted">${TIPO_PAGO[p.tipo]||''} · ${esc(p.banco||'')} · Ref. ${esc(p.ref||'—')} · ${fdate(p.fecha)}${p.nota?` · ${esc(p.nota)}`:''}</p><div id="cmpBox" class="muted">Cargando comprobante…</div>`,null); try{ const u=await Store.comprobanteUrl(p); const box=document.getElementById('cmpBox'); if(!box) return; box.className=''; box.innerHTML=/\.pdf$/i.test(p.imagen||'')||/^data:application\/pdf/.test(u)?`<iframe src="${u}" style="width:100%;height:60vh;border:0;background:#fff;border-radius:8px"></iframe>`:`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" style="max-width:100%;max-height:70vh;border-radius:8px;display:block;margin:0 auto"></a>`; }catch(e){ const box=document.getElementById('cmpBox'); if(box) box.textContent='No se pudo cargar el comprobante: '+e.message; } },
+  async 'pago-val'(d){ if(!guard()) return; const p=pagoById(d.id); if(!p||p.estado!=='pendiente') return; const x=estadoEquipo(p.equipoId);
+    openModal(`Validar pago de ${eqName(p.equipoId)}`,`<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><div><b style="font-family:var(--fh);font-size:22px">${L(p.monto)}</b><div class="small muted">${TIPO_PAGO[p.tipo]||''} · ${esc(p.banco||'')} · Ref. ${esc(p.ref||'—')} · ${fdate(p.fecha)}</div><div class="small muted">Reportado por ${esc(p.creadoNombre||'')}${p.nota?` · "${esc(p.nota)}"`:''}</div></div><div style="text-align:right"><span class="small muted">Saldo actual</span><br><b class="${x.s<0?'neg':'pos'}">${L(x.s)}</b><br><span class="small">${x.s+Number(p.monto)>=-0.004?'Queda al día':'Sigue en mora: '+L(x.s+Number(p.monto))}</span></div></div><div class="row noprint" style="margin-top:8px"><button type="button" class="sm sec" id="valVer">Ver comprobante</button></div></div>
+    <p class="small">Confirmá que el depósito o la transferencia aparece en el estado de cuenta del banco antes de validar. Se registrará el abono con la fecha del pago y se emitirá el recibo.</p>
+    <label>Concepto del recibo</label><input name="concepto" value="Pago de cuotas y jornadas" required><label>Recibido por</label><input name="recibidoPor" placeholder="Nombre del tesorero(a)">`,async v=>{
+      const n=await correlativo('recibos'); const rec=`R-${liga().temporada}-${padN(n,4)}`;
+      const id=await abono(p.equipoId,'deposito',`${v.concepto||'Pago'} — ${TIPO_PAGO[p.tipo]||'Pago'} ${p.banco||''}`.trim(),p.monto,{fecha:p.fecha,ref:p.ref||'',banco:p.banco||'',recibo:rec,recibidoPor:v.recibidoPor||'',origen:'delegado',pagoId:p.id,comprobante:p.imagen||''});
+      await Store.update('pagos',p.id,{estado:'validado',validadoPor:Store.uid,validadoEn:new Date().toISOString(),movimientoId:id,recibo:rec});
+      await log('Pago validado',`${rec} ${eqName(p.equipoId)} ${L(p.monto)} ${p.banco||''} ref ${p.ref||''} (reportado por ${p.creadoNombre||''})`);
+      toast(`Pago validado · recibo ${rec}`); renderAll(); setTimeout(()=>ACTS.recibo({id}),150);
+    },{okText:'Validar y emitir recibo'});
+    const bv=document.getElementById('valVer'); if(bv) bv.onclick=()=>{ ACTS['pago-ver']({id:p.id}); };
+  },
+  async 'pago-rech'(d){ if(!guard()) return; const p=pagoById(d.id); if(!p||p.estado!=='pendiente') return; openModal(`Rechazar pago reportado — ${eqName(p.equipoId)} · ${L(p.monto)}`,`<label>Motivo (lo verá el delegado)</label><textarea name="motivo" required placeholder="Ej. El depósito no aparece en el banco / el monto no coincide con la boleta"></textarea>`,async v=>{ await Store.update('pagos',p.id,{estado:'rechazado',motivoRechazo:v.motivo,validadoPor:Store.uid,validadoEn:new Date().toISOString()}); await log('Pago rechazado',`${eqName(p.equipoId)} ${L(p.monto)} ref ${p.ref||''}: ${v.motivo}`); toast('Pago rechazado'); renderAll(); },{okText:'Rechazar'}); },
   async 'recibo'(d){ const m=S.movimientos[d.id]; if(!m) return; const html=reciboHTML(m); const txt=`${m.tipo==='nc'?'NOTA DE CRÉDITO':'RECIBO DE PAGO'} No. ${m.recibo||'—'}\n${liga().nombre}\nFecha: ${fdate(m.fecha)}\nRecibimos de: ${eqName(m.equipoId)}\nLa cantidad de: ${L(m.monto)} (${numeroALetras(Number(m.monto))})\nPor concepto de: ${m.concepto}\nMedio: ${m.banco||'—'} · Ref.: ${m.ref||'—'}\nSaldo después del pago: ${L(saldoAl(m.equipoId,m.fecha))}`;
     openModal(`${m.tipo==='nc'?'Nota de crédito':'Recibo'} ${m.recibo||''}`,`<iframe id="recFrame" style="width:100%;height:440px;border:0;background:#fff;border-radius:8px"></iframe><div class="row" style="margin-top:8px"><button type="button" class="sec" id="recCopy">Copiar texto</button><button type="button" id="recDl">Descargar recibo (HTML para imprimir)</button>${!m.recibo&&Store.canWrite?`<button type="button" class="warn" id="recNum">Asignar número</button>`:''}</div>`,null);
     const fr=document.getElementById('recFrame'); fr.srcdoc=html; document.getElementById('recCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); toast('Copiado'); }catch(e){ toast('No se pudo copiar',true); } }; document.getElementById('recDl').onclick=()=>descargar(`${m.recibo||'recibo'}_${eqName(m.equipoId).replace(/\s+/g,'_')}.html`,html,'text/html'); const rn=document.getElementById('recNum'); if(rn) rn.onclick=async()=>{ const n=await correlativo('recibos'); const rec=`R-${liga().temporada}-${padN(n,4)}`; await Store.update('movimientos',d.id,{recibo:rec}); await log('Recibo emitido',`${rec} ${eqName(m.equipoId)} ${L(m.monto)}`); closeModal(); renderAll(); setTimeout(()=>ACTS.recibo({id:d.id}),100); }; },

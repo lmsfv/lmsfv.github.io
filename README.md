@@ -13,6 +13,9 @@ imprimibles, estados de cuenta, egresos de la Liga, reportes y auditoría.
 Puesta en marcha paso a paso: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md). Modelo de datos:
 [`docs/MODELO.md`](docs/MODELO.md).
 
+## Portal del delegado y app móvil
+Los delegados entran con su propio usuario y ven solo su equipo: saldo, mora, estado de cuenta y **reporte de pagos con foto del comprobante**, que el Tesorero valida en *Tesorería → Pagos reportados*. La página se instala como app en Android e iPhone (ver `docs/DESPLIEGUE.md`).
+
 ## Desarrollo
 No hay dependencias que instalar. Para probar en la computadora:
 ```

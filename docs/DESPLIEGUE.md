@@ -10,7 +10,8 @@ Tres piezas, todas en plan gratuito: **GitHub** (el código), **Supabase** (base
    `supabase/schema.sql` y ejecutalo (Run). Debe terminar sin errores.
 3. En **Authentication → Providers → Email** dejá activado *Email* y, para arrancar rápido,
    desactivá *Confirm email* (se puede volver a activar cuando todos tengan cuenta).
-4. En **Project Settings → API** copiá la **Project URL** y la **anon public key**.
+4. En **Project Settings → API Keys** copiá la **Project URL** y la **publishable key** (`sb_publishable_…`; equivale a la antigua *anon key*).
+5. Para el portal de delegados ejecutá también `supabase/migraciones/2026-12-03_pagos_delegados.sql` (ya incluido en `schema.sql` para proyectos nuevos).
 
 ## 2. Conectar la aplicación
 Editá `web/config.js` y pegá los dos valores:
@@ -26,6 +27,30 @@ modo local, útil para probar sin cuenta.
 2. En GitHub: **Settings → Pages → Source: GitHub Actions**. El flujo `.github/workflows/pages.yml` publica la carpeta `web/` en cada cambio de `main`.
 3. Dirección de la app: `https://marioprohc.github.io/lmsfv-gestion/`.
 4. En Supabase: **Authentication → URL Configuration → Site URL** = esa dirección (y agregarla en Redirect URLs) para que funcione "Olvidé mi contraseña".
+
+## 4. App en el teléfono (Android e iPhone)
+La página es una **app instalable (PWA)**: se instala desde el navegador, sin tiendas, y queda con
+su ícono, a pantalla completa y abre aunque no haya señal (los datos se cargan al reconectar).
+- **Android (Chrome):** abrir `https://marioprohc.github.io/lmsfv-gestion/` → botón **Instalar app**
+  (o menú ⋮ → *Añadir a pantalla principal* / *Instalar aplicación*).
+- **iPhone (Safari):** abrir la dirección → botón **Compartir** → **Añadir a pantalla de inicio**.
+- Las actualizaciones llegan solas: cada cambio subido a GitHub se publica y la app lo toma al
+  abrirla.
+
+### Publicarla en Play Store / App Store (opcional, más adelante)
+La misma app se puede empaquetar sin reescribirla:
+- **Google Play:** con *Bubblewrap* (Trusted Web Activity) o *PWABuilder* se genera el paquete
+  Android a partir de la dirección. Requiere cuenta de desarrollador de Google Play (pago único,
+  ~US$25) y publicar un archivo `assetlinks.json` en el sitio.
+- **App Store:** con *Capacitor* o *PWABuilder* se genera el proyecto iOS. Requiere cuenta Apple
+  Developer (US$99/año), una Mac con Xcode para firmar y pasar la revisión de Apple.
+Para la Liga, la instalación directa desde el navegador cubre lo mismo sin costos ni revisión.
+
+## 5. Portal del delegado
+Cada equipo puede tener uno o más usuarios con rol **delegado** (Configuración → Usuarios: rol
+`delegado` + equipo). Al entrar ven solo su equipo: saldo y estado de mora, estado de cuenta,
+reporte de pagos con foto del comprobante y el seguimiento de sus reportes. El Tesorero valida o
+rechaza en **Tesorería → Pagos reportados**. Detalle del flujo en `docs/MODELO.md`.
 
 ## 3b. Alternativa — Netlify (o Vercel)
 1. Entrá a https://app.netlify.com con tu cuenta de GitHub → **Add new site → Import an existing
