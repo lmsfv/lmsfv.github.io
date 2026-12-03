@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMSFV Gestión</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<style>
+:root{--bg:#0a2e1a;--bg2:#113f26;--bg3:#0d3520;--line:#1f5a35;--tx:#f4f9f5;--mut:#b9d6c3;--acc:#d4a017;--acc2:#1e7a3c;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--grey:#6b7280;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:14px;line-height:1.4}
+a{color:#8ec1ff}
+header{position:sticky;top:0;z-index:20;background:#072414;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.3px;white-space:nowrap;display:flex;align-items:center;gap:8px}header h1 img{height:34px;width:auto;border-radius:50%}
+header h1 small{color:var(--mut);font-weight:400;font-size:12px;margin-left:6px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--mut);text-decoration:none;padding:6px 10px;border-radius:8px;font-weight:600;font-size:13px}
+nav a.on{background:var(--acc);color:#1a1200}
+nav a:hover{background:var(--bg2);color:#fff}
+.spacer{flex:1}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;background:var(--bg2);color:var(--mut);border:1px solid var(--line);white-space:nowrap}
+.pill.ok{background:#0d3b22;color:#86efac;border-color:#166534}.pill.warn{background:#3b2a05;color:#fcd34d;border-color:#92400e}.pill.bad{background:#450a0a;color:#fca5a5;border-color:#991b1b}.pill.grey{background:#1f2937;color:#d1d5db}
+main{padding:14px;max-width:1500px;margin:0 auto}
+h2{font-size:20px;margin:4px 0 12px}
+h3{font-size:15px;margin:14px 0 8px;color:#cfe0f7}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.card.kpi b{display:block;font-size:24px;margin-top:2px}.card.kpi span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--mut);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #1a4a2d;vertical-align:middle}
+tr:hover td{background:#164a2c}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:#fca5a5}.pos{color:#86efac}
+button,.btn{background:var(--acc);color:#1a1200;border:0;border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:13px;font-family:inherit}
+button.sec{background:#1e5a38;color:#fff}button.ok{background:var(--ok);color:#06220f}button.warn{background:var(--warn);color:#1a1200}button.bad{background:var(--bad)}button.sm{padding:4px 8px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{background:#082415;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;font-family:inherit;width:100%}
+textarea{min-height:70px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+.inline label{margin:0}.inline input,.inline select{width:auto}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--bg3)}
+.muted{color:var(--mut)}.small{font-size:12px}
+.banner{background:#3b2a05;color:#fcd34d;border:1px solid #92400e;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+.banner.info{background:#0f3a22;color:#d6f5e0;border-color:#1e7a3c}
+.modal-bg{position:fixed;inset:0;background:rgba(2,8,20,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:640px;max-height:92vh;overflow:auto}
+.modal h3{margin:0 0 10px;font-size:17px;color:#fff}
+.modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111827;border:1px solid #374151;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:90vw}
+.toast.err{border-color:var(--bad)}
+.tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{background:#164a2c;color:var(--mut)}.tabs button.on{background:var(--acc);color:#1a1200}
+.sem{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.sem.v{background:var(--ok)}.sem.r{background:var(--bad)}.sem.a{background:var(--warn)}
+.chip{display:inline-block;background:#1e5a38;border-radius:6px;padding:2px 6px;font-size:11px;margin:1px}
+.chip.y{background:#854d0e;color:#fef3c7}.chip.r{background:#7f1d1d;color:#fee2e2}
+.search{max-width:280px}
+.pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#061d10;padding:10px;border-radius:8px;border:1px solid var(--line)}
+.login{max-width:420px;margin:60px auto;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:26px 28px}.login h2{margin:0 0 4px}.login p{margin:0 0 14px}.login label{display:block;margin:10px 0 4px;color:var(--mut);font-size:12px}.login input{width:100%}.login .actions{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}.userbox{font-size:12px;color:var(--mut);margin-left:8px}.userbox button{margin-left:6px}
+@media print{header,.noprint{display:none}body{background:#fff;color:#000}.card,.tbl{border-color:#999;background:#fff}td,th{color:#000;border-color:#ccc}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="logo.jpg" alt="">LMSFV Gestión <small>Liga Mayor Sampedrana de Fútbol de Veteranos</small></h1>
+  <nav id="nav"></nav>
+  <div class="spacer"></div>
+  <span id="modePill" class="pill grey">conectando…</span>
+  <span id="rolePill" class="pill"></span>
+  <span id="userBox" class="userbox"></span>
+</header>
+<main id="app"><p class="muted">Cargando…</p></main>
+<script>
+/* ============================================================
+   LMSFV Gestión — Fase 1
+   Una base de datos compartida (capacidad db) con respaldo local.
+   Regla de diseño: todo hecho deportivo/administrativo genera su
+   efecto económico automáticamente y queda en bitácora.
+   ============================================================ */
+'use strict';
+const COLS=['config','equipos','jugadores','partidos','movimientos','sanciones','gastos','bitacora','actas','contadores'];
+const TARIFAS_DEF={jornada:2450,nocturna:2850,repechaje:2450,cuartos:2850,cuartosCopa:2450,semis:3300,semisCopa:3000,final:5800,finalCopa:3500,linave:5800,ambulancia:140,mensualidad:300,cuotaAnual:500,amarillas:450,conmuta:700,conmutaMes:500,inasistSesion:100,inasistCongreso:1500,noDelegar:400,uniforme:500,inscripcion:50,revalidacion:30,cambioNombre:5000,ligaNacional:1500,talonario:100,ultimoLugar:2000};
+const TIPOS_PARTIDO={jornada:'Jornada regular',nocturna:'Jornada nocturna',repechaje:'Repechaje',cuartos:'Cuartos (Liga)',cuartosCopa:'Cuartos (Copa)',semis:'Semifinal (Liga)',semisCopa:'Semifinal (Copa)',final:'Final (Liga)',finalCopa:'Final (Copa)',linave:'Juego LINAVE'};
+const MULTAS={inasistSesion:'Inasistencia a sesión ordinaria',inasistCongreso:'Inasistencia a Congreso',noDelegar:'No delegar juego',uniforme:'Uniforme no registrado',inscripcion:'Inscripción de jugador',revalidacion:'Revalidación de carnet',cambioNombre:'Cambio de nombre de equipo',ligaNacional:'Jugador de Liga Nacional/Ascenso',talonario:'Talonario de cambios',ultimoLugar:'Multa último lugar',cuotaAnual:'Cuota anual de participación',mensualidad:'Mensualidad'};
+/* Catálogo de faltas y sanciones (Código de Penas, enero 2024). unidad: partidos | dias | definitiva */
+const CATALOGO_DEF=[
+ {id:'amarillas',art:'Art. 21.13 / CP equipos 23.13',falta:'Acumulación de tres (3) tarjetas amarillas',aplica:'jugador',unidad:'partidos',pena:1,multa:0,nota:'Se habilita para el siguiente juego pagando la tarifa de habilitación.'},
+ {id:'21.1',art:'Art. 21.1',falta:'Injurias o palabras denigrantes contra árbitro, auxiliares o jugadores',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.2',art:'Art. 21.2',falta:'Actitud indecorosa en el terreno de juego (actos, gestos, palabras)',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.4',art:'Art. 21.4',falta:'Expulsión por reclamos al árbitro',aplica:'jugador',unidad:'partidos',pena:1,multa:0},
+ {id:'21.5',art:'Art. 21.5',falta:'Actitud indecente en el terreno o durante el evento',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.7',art:'Art. 21.7',falta:'Negativa del capitán a abandonar el terreno de juego',aplica:'jugador',unidad:'partidos',pena:3,multa:0},
+ {id:'21.8',art:'Art. 21.8',falta:'Lanzar intencionalmente balón u objeto contra otra persona',aplica:'jugador',unidad:'partidos',pena:4,multa:0},
+ {id:'21.9',art:'Art. 21.9',falta:'Riña entre dos o más jugadores (consignados en acta)',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.10',art:'Art. 21.10',falta:'Riña entre dos jugadores (rivales o compañeros)',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.11.a',art:'Art. 21.11.a',falta:'Juego brusco, doble amonestación o conducta antideportiva',aplica:'jugador',unidad:'partidos',pena:1,multa:0},
+ {id:'21.11.b',art:'Art. 21.11.b',falta:'Juego brusco grave',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.11.c',art:'Art. 21.11.c',falta:'Conducta violenta',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.11.d',art:'Art. 21.11.d',falta:'Juego violento',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.11.e',art:'Art. 21.11.e',falta:'Agresión que causa lesión y el ofendido no puede seguir jugando',aplica:'jugador',unidad:'partidos',pena:4,multa:0},
+ {id:'21.11.f',art:'Art. 21.11.f',falta:'Agresión con lesiones que inhabilitan al ofendido para el deporte',aplica:'jugador',unidad:'definitiva',pena:0,multa:0,nota:'Expulsión definitiva; el equipo cubre daños comprobados.'},
+ {id:'21.12',art:'Art. 21.12',falta:'Amenaza o insultos verbales a árbitros, auxiliares o jugadores',aplica:'jugador',unidad:'partidos',pena:2,multa:0},
+ {id:'21.13c',art:'Art. 21.13',falta:'No presentar su carnet antes de iniciar el juego',aplica:'jugador',unidad:'partidos',pena:5,multa:200},
+ {id:'21.14.a1',art:'Art. 21.14.a.1',falta:'Intentar agredir al árbitro o sus auxiliares',aplica:'jugador',unidad:'partidos',pena:4,multa:0,noConmuta:true},
+ {id:'21.14.a2',art:'Art. 21.14.a.2',falta:'Agresión consumada al árbitro o sus auxiliares',aplica:'jugador',unidad:'partidos',pena:8,multa:0,noConmuta:true},
+ {id:'21.14.b',art:'Art. 21.14.b',falta:'Agresión al árbitro con lesiones que no le impiden continuar',aplica:'jugador',unidad:'partidos',pena:30,multa:0,noConmuta:true},
+ {id:'21.14.c',art:'Art. 21.14.c',falta:'Agresión al árbitro con lesiones que le impiden continuar (+ gastos médicos)',aplica:'jugador',unidad:'partidos',pena:45,multa:0,noConmuta:true},
+ {id:'22.1',art:'Art. 22.1',falta:'Ultrajar bandera o estandarte de entidad deportiva',aplica:'directivo',unidad:'dias',pena:365,multa:0},
+ {id:'22.2',art:'Art. 22.2',falta:'No atender el llamado de las autoridades de la Liga',aplica:'directivo',unidad:'dias',pena:90,multa:0},
+ {id:'22.3',art:'Art. 22.3',falta:'Destruir, perder o retener bienes o documentos de la Liga',aplica:'directivo',unidad:'dias',pena:365,multa:0},
+ {id:'22.4',art:'Art. 22.4',falta:'Acto atentatorio a la disciplina y la moral',aplica:'directivo',unidad:'dias',pena:90,multa:0},
+ {id:'22.5',art:'Art. 22.5',falta:'Inducir a los jugadores al juego brusco o violento',aplica:'directivo',unidad:'dias',pena:180,multa:0},
+ {id:'22.6',art:'Art. 22.6',falta:'Incitar a causar daño a contrincantes o árbitros',aplica:'directivo',unidad:'dias',pena:360,multa:0},
+ {id:'22.7',art:'Art. 22.7',falta:'Autorizar o inducir a un jugador a participar sin carnet',aplica:'directivo',unidad:'dias',pena:365,multa:500},
+ {id:'22.8',art:'Art. 22.8',falta:'Agredir al árbitro o auxiliares el día del evento',aplica:'directivo',unidad:'dias',pena:180,multa:0,noConmuta:true},
+ {id:'22.9',art:'Art. 22.9',falta:'Actitud indecorosa en el terreno de juego',aplica:'directivo',unidad:'dias',pena:90,multa:50},
+ {id:'22.10',art:'Art. 22.10',falta:'Presentarse en estado de ebriedad',aplica:'directivo',unidad:'dias',pena:60,multa:25},
+ {id:'22.11',art:'Art. 22.11',falta:'Inducir o consentir el uso de sustancias prohibidas',aplica:'directivo',unidad:'definitiva',pena:0,multa:0},
+ {id:'22.12',art:'Art. 22.12',falta:'Declaraciones públicas en descrédito de las autoridades',aplica:'directivo',unidad:'dias',pena:365,multa:0},
+ {id:'22.13',art:'Art. 22.13',falta:'Ofender a las autoridades de la Liga con críticas irrespetuosas',aplica:'directivo',unidad:'dias',pena:180,multa:0},
+ {id:'22.14',art:'Art. 22.14',falta:'Agredir a directivo, delegado o funcionario de la Liga',aplica:'directivo',unidad:'dias',pena:365,multa:500},
+ {id:'22.15',art:'Art. 22.15',falta:'Amenazar u ofender moralmente a los árbitros (conmutable L 500/mes)',aplica:'directivo',unidad:'dias',pena:90,multa:0},
+ {id:'22.16',art:'Art. 22.16',falta:'Censurar injuriosamente la actuación arbitral (conmutable L 500/mes)',aplica:'directivo',unidad:'dias',pena:90,multa:0},
+ {id:'22.17',art:'Art. 22.17',falta:'Agredir de hecho a jugador, árbitro o auxiliares',aplica:'directivo',unidad:'dias',pena:365,multa:0,noConmuta:true},
+ {id:'22.18',art:'Art. 22.18',falta:'Inducir o autorizar que un jugador participe sin carnet',aplica:'directivo',unidad:'dias',pena:365,multa:500},
+ {id:'18.1',art:'Art. 18.1',falta:'Proporcionar información falsa para inscribir jugadores',aplica:'equipo',unidad:'ninguna',pena:0,multa:1000},
+ {id:'23.2',art:'Art. 23.2',falta:'No presentarse al partido (pérdida de puntos + indemnización)',aplica:'equipo',unidad:'ninguna',pena:0,multa:0,puntos:true,indemniza:true},
+ {id:'23.3',art:'Art. 23.3',falta:'Jugador expulsado que se niega a abandonar el terreno (pérdida de puntos)',aplica:'equipo',unidad:'ninguna',pena:0,multa:200,puntos:true},
+ {id:'23.4',art:'Art. 23.4',falta:'Alinear jugador sin carnet o con nombre supuesto (pérdida de puntos)',aplica:'equipo',unidad:'ninguna',pena:0,multa:1000,puntos:true},
+ {id:'23.5',art:'Art. 23.5',falta:'Alinear jugador no inscrito, sin revalidar o castigado (pérdida de puntos)',aplica:'equipo',unidad:'ninguna',pena:0,multa:1000,puntos:true},
+ {id:'23.6',art:'Art. 23.6',falta:'Desacato al árbitro o invasión de aficionados (pérdida de puntos + pago de jornada)',aplica:'equipo',unidad:'ninguna',pena:0,multa:0,puntos:true,indemniza:true},
+ {id:'23.9',art:'Art. 23.9',falta:'Alinear jugador que actúa en otra liga (pérdida de puntos)',aplica:'equipo',unidad:'ninguna',pena:0,multa:1000,puntos:true},
+ {id:'23.10',art:'Art. 23.10',falta:'Firmar bajo protesta y no formalizarla',aplica:'equipo',unidad:'ninguna',pena:0,multa:100},
+ {id:'23.11',art:'Art. 23.11',falta:'Protesta que resulta improcedente',aplica:'equipo',unidad:'ninguna',pena:0,multa:500},
+ {id:'23.12',art:'Art. 23.12',falta:'Mantener dirigentes sancionados',aplica:'equipo',unidad:'ninguna',pena:0,multa:100},
+ {id:'23.13',art:'Art. 23.13',falta:'Alinear jugador con tres amarillas acumuladas (pérdida de puntos)',aplica:'equipo',unidad:'ninguna',pena:0,multa:1000,puntos:true}
+];
+const MESES=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const FERIADOS_2027={'2027-03-27':'Sábado Santo','2027-05-01':'Día del Trabajo','2027-10-09':'Feriado Morazánico','2027-12-18':'Cierre de año','2027-12-25':'Navidad'};
+
+/* ---------- Estado y almacenamiento ---------- */
+const S={}; COLS.forEach(c=>S[c]={});
+const Store={
+  mode:'init', db:null, user:null, uid:'local', canWrite:true, isAdmin:true, ready:false,
+  sb:null, perfil:null, email:'',
+  async init(){
+    const cfg=window.LMSFV_CONFIG||{};
+    if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase){ return this.initSupabase(cfg); }
+    let db=null,user=null;
+    try{ if(window.claude&&window.claude.use){ [db,user]=await Promise.all([claude.use('db'),claude.use('user')]); } }catch(e){ db=null; }
+    this.user=user;
+    if(user){ try{ this.uid=(await user.id())||'anon'; const w=await user.can('data.write'); this.canWrite=(w===null)?true:!!w; this.isAdmin=!!(await user.canEdit())||!!(await user.isOwner()); }catch(e){} }
+    if(db){ this.mode='db'; this.db=db; this.subscribeAll(); }
+    else { this.mode='local'; this.loadLocal(); this.ready=true; renderAll(); }
+    updatePills();
+  },
+  /* ---- Supabase (aplicación web propia): tabla documentos(col,id,data) + perfiles(rol) ---- */
+  async initSupabase(cfg){
+    this.mode='supabase'; this.sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+    this.sb.auth.onAuthStateChange((ev,session)=>{ if(ev==='SIGNED_OUT'){ this.perfil=null; this.ready=false; renderLogin(); } });
+    const {data:{session}}=await this.sb.auth.getSession();
+    if(!session){ renderLogin(); return; }
+    await this.afterLogin(session);
+  },
+  async afterLogin(session){
+    this.uid=session.user.id; this.email=session.user.email||'';
+    const {data:p,error}=await this.sb.from('perfiles').select('*').eq('user_id',this.uid).maybeSingle();
+    if(error){ console.error(error); }
+    this.perfil=p||{rol:'consulta'}; const rol=this.perfil.rol||'consulta';
+    this.isAdmin=rol==='admin'; this.canWrite=rol==='admin'||rol==='operador';
+    const {data:rows,error:e2}=await this.sb.from('documentos').select('col,id,data');
+    if(e2){ toast('No se pudieron leer los datos: '+e2.message,true); }
+    COLS.forEach(c=>S[c]={}); (rows||[]).forEach(r=>{ if(S[r.col]) S[r.col][r.id]=r.data; });
+    this.ready=true; updatePills(); renderAll();
+    this.sb.channel('documentos').on('postgres_changes',{event:'*',schema:'public',table:'documentos'},payload=>{
+      const r=payload.new&&payload.new.col?payload.new:payload.old; if(!r||!S[r.col]) return;
+      if(payload.eventType==='DELETE') delete S[r.col][r.id]; else S[r.col][r.id]=payload.new.data;
+      scheduleRender();
+    }).subscribe();
+  },
+  async login(email,password){ const {data,error}=await this.sb.auth.signInWithPassword({email,password}); if(error) throw new Error(error.message==='Invalid login credentials'?'Correo o contraseña incorrectos':error.message); await this.afterLogin(data.session); },
+  async signup(email,password,nombre){ const {data,error}=await this.sb.auth.signUp({email,password,options:{data:{nombre}}}); if(error) throw new Error(error.message); if(data.session){ await this.afterLogin(data.session); } else { toast('Cuenta creada. Revisá tu correo para confirmarla y luego iniciá sesión.'); } },
+  async resetPassword(email){ const {error}=await this.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); if(error) throw new Error(error.message); toast('Te enviamos un correo para restablecer la contraseña.'); },
+  async logout(){ await this.sb.auth.signOut(); },
+  async perfiles(){ const {data,error}=await this.sb.from('perfiles').select('*').order('created_at'); if(error) throw new Error(error.message); return data||[]; },
+  async setRol(user_id,rol,equipo_id){ const {error}=await this.sb.from('perfiles').update({rol,equipo_id:equipo_id||null}).eq('user_id',user_id); if(error) throw new Error(error.message); },
+  subscribeAll(){
+    let pending=COLS.length; const timer=setTimeout(()=>{ if(!this.ready){ this.ready=true; toast('Sin respuesta de la base de datos aún; se muestra lo disponible.',true); renderAll(); } },10000);
+    COLS.forEach(col=>{
+      this.db.collection(col).onSnapshot(snap=>{
+        const o={}; snap.docs.forEach(d=>{ if(d.exists) o[d.id]=d.data(); }); S[col]=o;
+        if(!snap.metadata.fromCache && pending>0){ pending--; if(pending===0){ clearTimeout(timer); this.ready=true; } }
+        scheduleRender();
+      },err=>{ console.error(col,err); if(err&&err.code==='invalid_argument'){ this.canWrite=false; } toast('Error de datos en '+col+': '+(err&&err.message||''),true); });
+    });
+  },
+  loadLocal(){ try{ const raw=localStorage.getItem('lmsfv_db'); if(raw){ const o=JSON.parse(raw); COLS.forEach(c=>S[c]=o[c]||{}); } }catch(e){} },
+  saveLocal(){ try{ localStorage.setItem('lmsfv_db',JSON.stringify(S)); }catch(e){} },
+  newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); },
+  async set(col,id,obj){
+    const clean=JSON.parse(JSON.stringify(obj));
+    if(this.mode==='db'){ await this.db.collection(col).doc(id).set(clean); S[col][id]=clean; }
+    else if(this.mode==='supabase'){ const {error}=await this.sb.from('documentos').upsert({col,id,data:clean,updated_by:this.uid,updated_at:new Date().toISOString()}); if(error) throw new Error(error.code==='42501'?'Tu rol no permite registrar cambios':error.message); S[col][id]=clean; scheduleRender(); }
+    else { S[col][id]=clean; this.saveLocal(); scheduleRender(); }
+    return id;
+  },
+  async update(col,id,patch){ const cur=S[col][id]||{}; return this.set(col,id,Object.assign({},cur,patch)); },
+  async del(col,id){
+    if(this.mode==='db'){ await this.db.collection(col).doc(id).delete(); delete S[col][id]; }
+    else if(this.mode==='supabase'){ const {error}=await this.sb.from('documentos').delete().match({col,id}); if(error) throw new Error(error.message); delete S[col][id]; scheduleRender(); }
+    else { delete S[col][id]; this.saveLocal(); scheduleRender(); }
+  }
+};
+async function log(accion,detalle){
+  const day=today(); const id=day; const cur=S.bitacora[id]||{entries:[]};
+  const entries=(cur.entries||[]).concat([{ts:new Date().toISOString(),uid:Store.uid,accion,detalle:String(detalle||'')}]).slice(-400);
+  try{ await Store.set('bitacora',id,{entries}); }catch(e){ console.warn('bitacora',e); }
+}
+function updatePills(){
+  const m=document.getElementById('modePill'); const r=document.getElementById('rolePill');
+  if(Store.mode==='db'){ m.textContent='● Base de datos compartida'; m.className='pill ok'; }
+  else if(Store.mode==='supabase'){ m.textContent='● En línea'; m.className='pill ok'; }
+  else { m.textContent='● Modo local (solo este navegador)'; m.className='pill warn'; }
+  const rol=Store.perfil?Store.perfil.rol:(Store.isAdmin?'admin':(Store.canWrite?'operador':'consulta'));
+  r.textContent=(Store.mode==='supabase'&&!Store.perfil)?'':'Rol: '+({admin:'administrador',operador:'operador',consulta:'consulta',delegado:'delegado'}[rol]||rol);
+  r.style.display=r.textContent?'':'none';
+  const ub=document.getElementById('userBox'); if(ub){ ub.innerHTML=Store.mode==='supabase'&&Store.email?`${esc(Store.email)}<button type="button" class="sec" id="btnLogout">Salir</button>`:''; const b=document.getElementById('btnLogout'); if(b) b.onclick=()=>Store.logout(); }
+}
+
+/* ---------- Utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=n=>'L '+(Number(n)||0).toLocaleString('es-HN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const fdate=s=>{ if(!s) return ''; const [y,m,d]=s.split('-'); return `${d}/${m}/${y}`; };
+const tarifas=()=>Object.assign({},TARIFAS_DEF,(S.config.tarifas||{}));
+const liga=()=>Object.assign({nombre:'Liga Mayor Sampedrana de Fútbol de Veteranos',temporada:2027,torneo:'Apertura 2027'},(S.config.liga||{}));
+const equiposArr=()=>Object.entries(S.equipos).map(([id,e])=>Object.assign({id},e)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+const jugadoresArr=()=>Object.entries(S.jugadores).map(([id,j])=>Object.assign({id},j));
+const partidosArr=()=>Object.entries(S.partidos).map(([id,p])=>Object.assign({id},p)).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(a.jornada||0)-(b.jornada||0)||(a.cancha||0)-(b.cancha||0)||(a.hora||'').localeCompare(b.hora||''));
+const movArr=()=>Object.entries(S.movimientos).map(([id,m])=>Object.assign({id},m)).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(a.ts||'').localeCompare(b.ts||''));
+const sancArr=()=>Object.entries(S.sanciones).map(([id,s])=>Object.assign({id},s)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+const gastosArr=()=>Object.entries(S.gastos).map(([id,g])=>Object.assign({id},g)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+const isActivo=e=>!!e&&(!e.estado||e.estado==='activo'||e.estado==='suspendido');
+const eqName=id=>(S.equipos[id]&&S.equipos[id].nombre)||'—';
+const jName=id=>(S.jugadores[id]&&S.jugadores[id].nombre)||'—';
+function saldo(eqId){ let s=0; for(const m of Object.values(S.movimientos)){ if(m.equipoId!==eqId) continue; if(m.tipo==='cargo') s-=Number(m.monto)||0; else s+=Number(m.monto)||0; } return Math.round(s*100)/100; }
+function saldoAl(eqId,fecha){ let s=0; for(const m of Object.values(S.movimientos)){ if(m.equipoId!==eqId||(m.fecha||'')>fecha) continue; if(m.tipo==='cargo') s-=Number(m.monto)||0; else s+=Number(m.monto)||0; } return s; }
+function toast(msg,err){ const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),err?5000:2600); }
+function guard(){ if(!Store.canWrite){ toast('Tu rol es de consulta: no podés registrar cambios.',true); return false; } return true; }
+function guardAdmin(){ if(!Store.isAdmin){ toast('Esta acción requiere rol de administrador (Junta Directiva).',true); return false; } return true; }
+let renderTimer=null; function scheduleRender(){ clearTimeout(renderTimer); renderTimer=setTimeout(renderAll,60); }
+
+/* ---------- Modal ---------- */
+function openModal(title,bodyHTML,onSubmit,opts){
+  opts=opts||{}; closeModal();
+  const bg=document.createElement('div'); bg.className='modal-bg'; bg.id='modalBg';
+  bg.innerHTML=`<form class="modal" id="modalForm"><h3>${esc(title)}</h3>${bodyHTML}<div class="actions"><button type="button" class="sec" id="mCancel">Cancelar</button>${onSubmit?`<button type="submit" id="mOk">${esc(opts.okText||'Guardar')}</button>`:''}</div></form>`;
+  document.body.appendChild(bg);
+  bg.addEventListener('click',e=>{ if(e.target===bg) closeModal(); });
+  $('#mCancel').onclick=closeModal;
+  const f=$('#modalForm');
+  f.addEventListener('submit',async e=>{ e.preventDefault(); const fd=new FormData(f); const v={}; fd.forEach((val,k)=>v[k]=val); const ok=$('#mOk'); if(ok) ok.disabled=true; try{ await onSubmit(v,f); closeModal(); }catch(err){ console.error(err); toast(err.message||String(err),true); if(ok) ok.disabled=false; } });
+  const first=f.querySelector('input,select,textarea'); if(first) first.focus();
+  return f;
+}
+function closeModal(){ const b=document.getElementById('modalBg'); if(b) b.remove(); }
+const selEquipos=(name,sel,extra)=>`<select name="${name}" ${extra||''}><option value="">— equipo —</option>${equiposArr().map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.nombre)}${isActivo(e)?'':' ('+esc(e.estado)+')'}</option>`).join('')}</select>`;
+
+/* ---------- Reglas de negocio ---------- */
+async function cargo(equipoId,concepto,monto,extra){
+  const id=Store.newId(); const m=Object.assign({equipoId,tipo:'cargo',concepto,monto:Number(monto),fecha:today(),origen:'manual',uid:Store.uid,ts:new Date().toISOString()},extra||{});
+  await Store.set('movimientos',id,m); return id;
+}
+async function abono(equipoId,tipo,concepto,monto,extra){
+  const id=Store.newId(); const m=Object.assign({equipoId,tipo,concepto,monto:Number(monto),fecha:today(),origen:'manual',uid:Store.uid,ts:new Date().toISOString()},extra||{});
+  await Store.set('movimientos',id,m); return id;
+}
+const catalogo=()=>((S.config.catalogo||{}).items)||CATALOGO_DEF;
+const catItem=id=>catalogo().find(c=>c.id===id);
+function isVigente(s){ if(!s) return false; if(s.estado!=='vigente'&&s.estado!=='suspendido') return false; if(s.unidad==='dias'&&s.fechaFin&&s.fechaFin<today()) return false; return true; }
+function addDays(iso,n){ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+/* Reincidencia (Art. 21): 2.ª vez = doble de la pena; 3.ª y siguientes = un partido más que la anterior. Solo cuenta el torneo vigente. */
+function penaConReincidencia(cat,jugadorId){
+  const base=Number(cat.pena)||0; if(cat.unidad!=='partidos'||!jugadorId) return {pena:base,vez:1};
+  const prev=sancArr().filter(s=>s.jugadorId===jugadorId&&s.catId===cat.id&&s.estado!=='anulada'&&(s.torneo||'')===liga().torneo).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+  const vez=prev.length+1; if(vez===1) return {pena:base,vez};
+  if(vez===2) return {pena:base*2,vez};
+  const last=Number(prev[prev.length-1].partidos)||base*2; return {pena:last+1,vez};
+}
+/* Aplica una sanción del catálogo: crea el expediente, suspende al jugador, carga multa/indemnización. */
+async function aplicarSancion(o){
+  const cat=catItem(o.catId); if(!cat) throw new Error('Falta no encontrada en el catálogo');
+  const j=o.jugadorId?S.jugadores[o.jugadorId]:null; const equipoId=o.equipoId||(j&&j.equipoId); if(!equipoId) throw new Error('Equipo requerido');
+  const fecha=o.fecha||today(); const sid=Store.newId();
+  const {pena,vez}=penaConReincidencia(cat,o.jugadorId);
+  const s={catId:cat.id,art:cat.art,aplica:cat.aplica,jugadorId:o.jugadorId||'',persona:o.persona||'',equipoId,tipo:cat.id==='amarillas'?'amarillas':(cat.aplica==='equipo'?'equipo':'falta'),motivo:`${cat.art} — ${cat.falta}${o.detalle?' · '+o.detalle:''}`,unidad:cat.unidad,partidos:cat.unidad==='partidos'?(o.partidos!=null?Number(o.partidos):pena):0,cumplidos:0,dias:cat.unidad==='dias'?(Number(o.dias)||Number(cat.pena)):0,fechaFin:cat.unidad==='dias'?addDays(fecha,Number(o.dias)||Number(cat.pena)):'',estado:cat.id==='amarillas'?'suspendido':(cat.unidad==='ninguna'?'aplicada':'vigente'),fecha,partidoId:o.partidoId||'',torneo:liga().torneo,vez,agresionArbitro:!!cat.noConmuta,noConmuta:!!cat.noConmuta,multa:Number(cat.multa)||0,puntos:!!cat.puntos,uid:Store.uid,pendienteDictamen:!!o.pendienteDictamen,resolucion:o.resolucion||''};
+  if(cat.unidad==='definitiva'){ s.estado='vigente'; s.definitiva=true; }
+  await Store.set('sanciones',sid,s);
+  if(j&&(s.estado==='vigente'||s.estado==='suspendido')) await Store.update('jugadores',o.jugadorId,{suspendido:true,rojasTotal:(Number(j.rojasTotal)||0)+(o.roja?1:0)});
+  if(Number(cat.multa)>0) await cargo(equipoId,`Multa ${cat.art} — ${cat.falta}${j?' ('+j.nombre+')':''}`,cat.multa,{origen:'auto',sancionId:sid,clase:'multaCP',fecha});
+  if(cat.indemniza){ const t=tarifas(); await cargo(equipoId,`Indemnización (pago de jornada) ${cat.art}`,t.jornada,{origen:'auto',sancionId:sid,clase:'indemnizacion',fecha}); }
+  await log('Sanción aplicada',`${j?j.nombre:(o.persona||eqName(equipoId))} (${eqName(equipoId)}): ${cat.art} ${cat.falta} — ${cat.unidad==='partidos'?s.partidos+' partido(s)':cat.unidad==='dias'?s.dias+' días':cat.unidad}${vez>1?' · reincidencia #'+vez:''}${cat.multa?' · multa L '+cat.multa:''}`);
+  return sid;
+}
+/* ---------- Contabilidad: correlativos, letras, descargas ---------- */
+async function correlativo(serie){ const cur=S.contadores[serie]||{n:0}; const n=(Number(cur.n)||0)+1; await Store.set('contadores',serie,{n,ts:new Date().toISOString()}); return n; }
+const padN=(n,w)=>String(n).padStart(w||4,'0');
+function numeroALetras(num){
+  const U=['','UNO','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE','VEINTIUNO','VEINTIDÓS','VEINTITRÉS','VEINTICUATRO','VEINTICINCO','VEINTISÉIS','VEINTISIETE','VEINTIOCHO','VEINTINUEVE'];
+  const D=['','','','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA']; const C=['','CIENTO','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS','SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+  const cent=n=>{ if(n===0) return ''; if(n===100) return 'CIEN'; let r=C[Math.floor(n/100)]; const d=n%100; if(d<30) r+=(r&&d?' ':'')+U[d]; else r+=(r?' ':'')+D[Math.floor(d/10)]+(d%10?' Y '+U[d%10]:''); return r; };
+  const miles=n=>{ if(n<1000) return cent(n); const m=Math.floor(n/1000),r=n%1000; return (m===1?'MIL':cent(m)+' MIL')+(r?' '+cent(r):''); };
+  const mill=n=>{ if(n<1e6) return miles(n); const m=Math.floor(n/1e6),r=n%1e6; return (m===1?'UN MILLÓN':miles(m)+' MILLONES')+(r?' '+miles(r):''); };
+  const ent=Math.floor(Math.abs(num)), dec=Math.round((Math.abs(num)-ent)*100);
+  return (ent===0?'CERO':mill(ent))+' LEMPIRAS CON '+padN(dec,2)+'/100';
+}
+let LOGO=''; (async()=>{ try{ const r=await fetch('logo.jpg'); const b=await r.blob(); const fr=new FileReader(); fr.onload=()=>{LOGO=fr.result;}; fr.readAsDataURL(b); }catch(e){} })();
+let _downloads=null; async function getDownloads(){ if(_downloads!==null) return _downloads||null; try{ _downloads=(window.claude&&window.claude.use)?(await claude.use('downloads')):false; }catch(e){ _downloads=false; } return _downloads||null; }
+async function descargar(filename,data,mime){ const dl=await getDownloads(); if(dl){ try{ await dl.save({filename,data:new Blob([data],{type:mime||'text/plain'})}); return true; }catch(e){ console.warn(e); } } try{ await navigator.clipboard.writeText(typeof data==='string'?data:''); toast('Descarga no disponible aquí; el contenido se copió al portapapeles'); }catch(e){ toast('Descarga no disponible en esta vista',true); } return false; }
+function quincenaActual(){ const d=new Date(); const y=d.getFullYear(),m=d.getMonth()+1,day=d.getDate(); const last=new Date(y,m,0).getDate(); return day<=15?[`${y}-${padN(m,2)}-01`,`${y}-${padN(m,2)}-15`]:[`${y}-${padN(m,2)}-16`,`${y}-${padN(m,2)}-${padN(last,2)}`]; }
+function reciboHTML(m){
+  const lg=liga(); const eq=S.equipos[m.equipoId]||{}; const prev=saldoAl(m.equipoId,m.fecha)-( (m.tipo!=='cargo')?Number(m.monto):0 ); // aproximación: saldo antes de este abono (misma fecha)
+  const ms=movArr().filter(x=>x.equipoId===m.equipoId); let s=0,antes=0; for(const x of ms){ if(x.id===m.id){ antes=s; } s+= x.tipo==='cargo'?-Number(x.monto):Number(x.monto); } const despues=antes+Number(m.monto);
+  const tipo=m.tipo==='nc'?'NOTA DE CRÉDITO':'RECIBO DE PAGO';
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${tipo} ${esc(m.recibo||'')}</title><style>body{font-family:Arial,sans-serif;color:#111;margin:0;padding:24px}.r{max-width:720px;margin:0 auto;border:2px solid #0a5a2a;border-radius:10px;padding:22px 26px}.h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #d4a017;padding-bottom:10px;margin-bottom:14px}.h h1{font-size:16px;margin:0;color:#0a5a2a}.h p{margin:2px 0;font-size:12px;color:#444}.no{font-size:22px;font-weight:800;color:#b91c1c}.lbl{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.5px}.val{font-size:15px;margin:2px 0 10px;border-bottom:1px dotted #999;padding-bottom:3px}.g{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.tot{font-size:26px;font-weight:800}.f{display:flex;justify-content:space-between;margin-top:40px}.f div{width:45%;border-top:1px solid #333;text-align:center;padding-top:6px;font-size:12px}.s{font-size:11px;color:#666;margin-top:14px}@media print{body{padding:0}}</style></head><body><div class="r"><div class="h"><div style="display:flex;gap:12px;align-items:center">${LOGO?`<img src="${LOGO}" style="height:70px">`:''}<div><h1>${esc(lg.nombre)}</h1><p>Tesorería · ${esc(lg.torneo)}</p><p>San Pedro Sula, Honduras · Fundada el 12 de junio de 1985</p></div></div><div style="text-align:right"><div class="lbl">${tipo}</div><div class="no">No. ${esc(m.recibo||'—')}</div><p>Fecha: ${fdate(m.fecha)}</p></div></div>
+<div class="lbl">Recibimos de</div><div class="val">${esc(eq.nombre||'')}${eq.delegado?' — Delegado: '+esc(eq.delegado):''}</div>
+<div class="lbl">La cantidad de</div><div class="val tot">${L(m.monto)}</div><div class="val" style="font-size:13px">${esc(numeroALetras(Number(m.monto)))}</div>
+<div class="lbl">Por concepto de</div><div class="val">${esc(m.concepto)}${m.aprobadoPor?' · Aprobado: '+esc(m.aprobadoPor):''}</div>
+<div class="g"><div><div class="lbl">Medio / banco</div><div class="val">${esc(m.banco||'—')}</div></div><div><div class="lbl">Referencia</div><div class="val">${esc(m.ref||'—')}</div></div><div><div class="lbl">Saldo anterior</div><div class="val">${L(antes)}</div></div><div><div class="lbl">Saldo después de este pago</div><div class="val"><b>${L(despues)}</b> ${despues<0?'(pendiente)':'(al día)'}</div></div></div>
+<div class="f"><div>Tesorero(a) de la Liga</div><div>Recibí conforme — Delegado</div></div><div class="s">Documento generado por LMSFV Gestión el ${new Date().toLocaleString('es-HN')}. Registro interno ${esc(m.id)}.</div></div></body></html>`;
+}
+function egresoHTML(g){ const lg=liga(); return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>COMPROBANTE DE EGRESO ${esc(g.numero||'')}</title><style>body{font-family:Arial,sans-serif;color:#111;margin:0;padding:24px}.r{max-width:720px;margin:0 auto;border:2px solid #0a5a2a;border-radius:10px;padding:22px 26px}.h{display:flex;justify-content:space-between;border-bottom:3px solid #d4a017;padding-bottom:10px;margin-bottom:14px}.h h1{font-size:16px;margin:0;color:#0a5a2a}.no{font-size:22px;font-weight:800;color:#b91c1c}.lbl{font-size:11px;color:#666;text-transform:uppercase}.val{font-size:15px;margin:2px 0 10px;border-bottom:1px dotted #999;padding-bottom:3px}.g{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.tot{font-size:26px;font-weight:800}.f{display:flex;justify-content:space-between;margin-top:40px}.f div{width:30%;border-top:1px solid #333;text-align:center;padding-top:6px;font-size:12px}</style></head><body><div class="r"><div class="h"><div style="display:flex;gap:12px;align-items:center">${LOGO?`<img src="${LOGO}" style="height:70px">`:''}<div><h1>${esc(lg.nombre)}</h1><p>Tesorería · ${esc(lg.torneo)}</p></div></div><div style="text-align:right"><div class="lbl">Comprobante de egreso</div><div class="no">No. ${esc(g.numero||'—')}</div><p>Fecha: ${fdate(g.fecha)}</p></div></div><div class="lbl">Pagado a</div><div class="val">${esc(g.beneficiario||'')}</div><div class="lbl">La cantidad de</div><div class="val tot">${L(g.monto)}</div><div class="val" style="font-size:13px">${esc(numeroALetras(Number(g.monto)))}</div><div class="lbl">Por concepto de</div><div class="val">${esc(g.concepto)}</div><div class="g"><div><div class="lbl">Soporte</div><div class="val">${esc(g.soporte||'')}${g.cai?' (factura con CAI)':''}</div></div><div><div class="lbl">No. documento / cheque</div><div class="val">${esc(g.documento||'')}${g.cheque?' · Ch. '+esc(g.cheque):''}</div></div><div><div class="lbl">Rubro</div><div class="val">${esc(g.rubro||'—')}</div></div></div><div class="f"><div>Elaboró (Tesorería)</div><div>Autorizó (Presidente)</div><div>Recibí conforme</div></div></div></body></html>`; }
+function amarillasAcum(jugadorId){ const j=S.jugadores[jugadorId]; return j?(Number(j.amarillas)||0):0; }
+function sancionVigente(jugadorId){ return sancArr().find(s=>s.jugadorId===jugadorId&&isVigente(s)); }
+async function recalcSuspendido(jugadorId){ const j=S.jugadores[jugadorId]; if(!j) return; const v=!!sancionVigente(jugadorId); if(!!j.suspendido!==v) await Store.update('jugadores',jugadorId,{suspendido:v}); }
+
+/* Marcar partido jugado: resultado, tarjetas, cargos y disciplina */
+async function marcarJugado(pid,v){
+  const p=S.partidos[pid]; if(!p) throw new Error('Partido no encontrado');
+  const t=tarifas(); const tipo=p.tipo||'jornada'; const costo=Number(t[tipo]||t.jornada);
+  const amar=(v.amarillas||[]), rojas=(v.rojas||[]);
+  const upd={estado:'jugado',golesL:Number(v.golesL),golesV:Number(v.golesV),acta:{amarillas:amar,rojas:rojas,obs:v.obs||'',arbitro:v.arbitro||''},jugadoTs:new Date().toISOString()};
+  if(!p.cargosGenerados){
+    for(const eq of [p.localId,p.visitaId]){
+      if(!eq||eq==='BYE') continue;
+      await cargo(eq,`${TIPOS_PARTIDO[tipo]||'Jornada'} J${p.jornada||''} ${fdate(p.fecha)} — ${eqName(p.localId)} vs ${eqName(p.visitaId)}`,costo,{origen:'auto',partidoId:pid,fecha:p.fecha||today(),clase:'jornada'});
+      if(Number(t.ambulancia)>0) await cargo(eq,`Ambulancia J${p.jornada||''} ${fdate(p.fecha)}`,t.ambulancia,{origen:'auto',partidoId:pid,fecha:p.fecha||today(),clase:'ambulancia'});
+    }
+    upd.cargosGenerados=true;
+  }
+  await Store.set('partidos',pid,Object.assign({},p,upd));
+  // 1) Cumplimiento de sanciones vigentes de ambos equipos (jugador no alineado)
+  const nuevosSusp=new Set();
+  for(const s of sancArr()){
+    if(s.estado!=='vigente'||(s.unidad&&s.unidad!=='partidos')) continue; const j=S.jugadores[s.jugadorId]; if(!j) continue;
+    if(j.equipoId!==p.localId&&j.equipoId!==p.visitaId) continue; if(s.partidoId===pid) continue;
+    const cum=(Number(s.cumplidos)||0)+1; const patch={cumplidos:cum,ultimoPartidoId:pid};
+    if(cum>=Number(s.partidos||1)) patch.estado='cumplida';
+    await Store.update('sanciones',s.id,patch); nuevosSusp.add(s.jugadorId);
+  }
+  // 2) Amarillas: acumulación → a la 3.ª suspensión + habilitación
+  for(const jid of amar){
+    const j=S.jugadores[jid]; if(!j) continue; let n=(Number(j.amarillas)||0)+1; const patch={amarillas:n,amarillasTotal:(Number(j.amarillasTotal)||0)+1};
+    await Store.update('jugadores',jid,patch);
+    if(n>=3){ await aplicarSancion({catId:'amarillas',jugadorId:jid,fecha:p.fecha||today(),partidoId:pid}); await Store.update('jugadores',jid,{amarillas:0,suspendido:true}); }
+  }
+  // 3) Rojas: la falta del catálogo define la pena; queda pendiente de ratificación por la Comisión
+  for(const r of rojas){
+    const j=S.jugadores[r.jugadorId]; if(!j) continue;
+    await aplicarSancion({catId:r.catId||'21.11.a',jugadorId:r.jugadorId,fecha:p.fecha||today(),partidoId:pid,pendienteDictamen:true,roja:true,detalle:'Expulsión en acta arbitral'});
+  }
+  for(const jid of nuevosSusp) await recalcSuspendido(jid);
+  await log('Partido jugado',`${eqName(p.localId)} ${v.golesL}-${v.golesV} ${eqName(p.visitaId)} (J${p.jornada}); amarillas ${amar.length}, rojas ${rojas.length}`);
+}
+async function habilitar(sid){
+  const s=S.sanciones[sid]; if(!s||s.estado!=='suspendido') throw new Error('Sanción no habilitable');
+  const t=tarifas();
+  await cargo(s.equipoId,`Habilitación por tarjetas amarillas — ${jName(s.jugadorId)}`,t.amarillas,{origen:'auto',sancionId:sid,clase:'amarillas'});
+  await Store.update('sanciones',sid,{estado:'habilitada',habilitadaTs:new Date().toISOString(),habilitadaPor:Store.uid});
+  await recalcSuspendido(s.jugadorId);
+  await log('Habilitación amarillas',`${jName(s.jugadorId)} (${eqName(s.equipoId)}) L ${t.amarillas}`);
+}
+function conmutaInfo(s){
+  const t=tarifas();
+  if(s.unidad==='dias'){ const tot=Number(s.dias)||0; const dur=Math.max(0,Math.round((new Date(s.fechaFin+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000)); const meses=Math.ceil(dur/30); return {rest:meses,unidad:'mes(es)',tarifa:Number(t.conmutaMes),monto:meses*Number(t.conmutaMes),cumplido:tot-dur,total:tot,minimo:Math.ceil(tot/2)}; }
+  const total=Number(s.partidos)||1, cum=Number(s.cumplidos)||0; return {rest:total-cum,unidad:'partido(s)',tarifa:Number(t.conmuta),monto:(total-cum)*Number(t.conmuta),cumplido:cum,total,minimo:Math.ceil(total/2)};
+}
+function conmutaCheck(s){
+  if(!isVigente(s)||s.estado!=='vigente') return 'La sanción no está vigente.';
+  if(s.definitiva||s.unidad==='definitiva') return 'La expulsión definitiva no se conmuta.';
+  if(s.agresionArbitro||s.noConmuta) return 'No se conmuta la agresión al árbitro o sus auxiliares (Art. 21.14).';
+  if(s.unidad==='dias'&&!['22.15','22.16'].includes(s.catId)) return 'Las suspensiones en días solo se conmutan en los casos de los Arts. 22.15 y 22.16.';
+  const i=conmutaInfo(s);
+  if(i.cumplido<i.minimo) return `Debe cumplir al menos el 50 % de la pena: ${i.minimo} de ${i.total} (lleva ${i.cumplido}).`;
+  const yr=(s.fecha||today()).slice(0,4); const who=s.jugadorId||s.persona;
+  if(sancArr().some(x=>(x.jugadorId||x.persona)===who&&x.estado==='conmutada'&&(x.conmutadaFecha||x.fecha||'').slice(0,4)===yr)) return 'Ya conmutó una sanción este año (una sola vez por año).';
+  if(i.rest<=0) return 'No queda pena por cumplir.';
+  return null;
+}
+async function conmutar(sid){
+  const s=S.sanciones[sid]; const why=conmutaCheck(s); if(why) throw new Error(why);
+  const i=conmutaInfo(s); const rest=i.rest, monto=i.monto;
+  await cargo(s.equipoId,`Conmuta de sanción — ${s.jugadorId?jName(s.jugadorId):s.persona} (${rest} ${i.unidad} × ${L(i.tarifa)})`,monto,{origen:'auto',sancionId:sid,clase:'conmuta'});
+  await Store.update('sanciones',sid,{estado:'conmutada',conmutadaFecha:today(),conmutadaPor:Store.uid,conmutaMonto:monto});
+  if(s.jugadorId) await recalcSuspendido(s.jugadorId);
+  await log('Conmuta',`${s.jugadorId?jName(s.jugadorId):s.persona} (${eqName(s.equipoId)}) ${rest} ${i.unidad}, L ${monto}`);
+}
+
+/* ---------- Vistas ---------- */
+const VIEWS=[['tablero','Tablero'],['secretaria','Secretaría'],['competencia','Competencia'],['disciplina','Disciplina'],['tesoreria','Tesorería'],['reportes','Reportes'],['auditoria','Auditoría'],['config','Configuración']];
+let subtab={};
+function currentView(){ const h=(location.hash||'#tablero').slice(1); return VIEWS.some(v=>v[0]===h)?h:'tablero'; }
+function renderLogin(){
+  updatePills();
+  $('#nav').innerHTML='';
+  $('#app').innerHTML=`<div class="login"><h2>LMSFV Gestión</h2><p class="muted">Ingresá con tu correo. Si es tu primera vez, creá tu cuenta; la Junta Directiva asigna el rol.</p>
+  <form id="fLogin"><label>Correo</label><input name="email" type="email" required autocomplete="username"><label>Contraseña</label><input name="password" type="password" required minlength="6" autocomplete="current-password"><label id="lblNombre" style="display:none">Nombre y cargo (para crear cuenta)</label><input name="nombre" id="inNombre" style="display:none" placeholder="Ej. Mario Guzmán — Secretario">
+  <div class="actions"><button type="submit" id="btnLogin">Entrar</button><button type="button" class="sec" id="btnSignup">Crear cuenta</button><button type="button" class="sec" id="btnReset">Olvidé mi contraseña</button></div><p class="small muted" id="loginMsg"></p></form></div>`;
+  const f=$('#fLogin'); let modo='login';
+  const msg=t=>{ $('#loginMsg').textContent=t||''; };
+  f.onsubmit=async e=>{ e.preventDefault(); const v=Object.fromEntries(new FormData(f)); msg('Un momento…'); try{ if(modo==='signup') await Store.signup(v.email,v.password,v.nombre); else await Store.login(v.email,v.password); }catch(err){ msg(err.message); } };
+  $('#btnSignup').onclick=()=>{ if(modo!=='signup'){ modo='signup'; $('#lblNombre').style.display=''; $('#inNombre').style.display=''; $('#btnLogin').textContent='Crear cuenta y entrar'; $('#btnSignup').textContent='Ya tengo cuenta'; } else { modo='login'; $('#lblNombre').style.display='none'; $('#inNombre').style.display='none'; $('#btnLogin').textContent='Entrar'; $('#btnSignup').textContent='Crear cuenta'; } };
+  $('#btnReset').onclick=async()=>{ const email=f.email.value; if(!email){ msg('Escribí tu correo primero.'); return; } try{ await Store.resetPassword(email); }catch(err){ msg(err.message); } };
+}
+function renderAll(){
+  if(Store.mode==='supabase'&&!Store.perfil){ renderLogin(); return; }
+  const cur=currentView();
+  $('#nav').innerHTML=VIEWS.map(([k,n])=>`<a href="#${k}" class="${k===cur?'on':''}">${n}</a>`).join('');
+  const app=$('#app');
+  if(!Store.ready){ app.innerHTML='<p class="muted">Conectando con la base de datos…</p>'; return; }
+  let html='';
+  if(Store.mode==='local') html+=`<div class="banner">Modo local: los datos se guardan solo en este navegador. Para trabajo en equipo abrí la aplicación publicada con tu cuenta.</div>`;
+  else if(!Store.canWrite) html+=`<div class="banner info">Acceso de consulta. ${Store.mode==='supabase'?'Un administrador (Junta Directiva) puede darte rol de operador en Configuración → Usuarios.':'Para registrar operaciones el propietario debe darte nivel Colaborador o Editor.'}</div>`;
+  try{ html+=({tablero:vTablero,secretaria:vSecretaria,competencia:vCompetencia,disciplina:vDisciplina,tesoreria:vTesoreria,reportes:vReportes,auditoria:vAuditoria,config:vConfig})[cur](); }
+  catch(e){ console.error(e); html+=`<div class="banner">Error al dibujar la vista: ${esc(e.message)}</div>`; }
+  app.innerHTML=html; bindActions(app);
+  if(cur==='config'&&Store.mode==='supabase'&&Store.isAdmin) renderUsuarios();
+}
+async function renderUsuarios(){
+  const box=document.getElementById('usuariosBox'); if(!box) return;
+  try{
+    const ps=await Store.perfiles(); const eqs=equiposArr();
+    box.className='';
+    box.innerHTML=`<table class="tbl"><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Equipo (delegado)</th><th></th></tr>${ps.map(p=>`<tr><td>${esc(p.email||'')}</td><td>${esc(p.nombre||'')}</td><td><select data-rol="${p.user_id}">${['admin','operador','consulta','delegado'].map(r=>`<option value="${r}" ${p.rol===r?'selected':''}>${r}</option>`).join('')}</select></td><td><select data-eq="${p.user_id}"><option value="">—</option>${eqs.map(e=>`<option value="${e.id}" ${p.equipo_id===e.id?'selected':''}>${esc(e.nombre)}</option>`).join('')}</select></td><td><button type="button" class="sec" data-saverol="${p.user_id}" ${p.user_id===Store.uid?'disabled title="No podés cambiar tu propio rol"':''}>Guardar</button></td></tr>`).join('')}</table>`;
+    box.querySelectorAll('[data-saverol]').forEach(b=>b.onclick=async()=>{ const id=b.dataset.saverol; const rol=box.querySelector(`[data-rol="${id}"]`).value; const eq=box.querySelector(`[data-eq="${id}"]`).value; try{ await Store.setRol(id,rol,eq); toast('Rol actualizado'); await log('Rol de usuario',`${id}: ${rol}${eq?' · '+eqName(eq):''}`); }catch(e){ toast(e.message,true); } });
+  }catch(e){ box.textContent='No se pudieron cargar los usuarios: '+e.message; }
+}
+window.addEventListener('hashchange',renderAll);
+function tabs(view,list){ const cur=subtab[view]||list[0][0]; return `<div class="tabs">${list.map(([k,n])=>`<button type="button" class="${k===cur?'on':''}" data-tab="${view}:${k}">${n}</button>`).join('')}</div>`; }
+function curTab(view,def){ return subtab[view]||def; }
+
+/* --- Tablero --- */
+function vTablero(){
+  const eqs=equiposArr().filter(isActivo); const mora=eqs.filter(e=>saldo(e.id)<0);
+  const caja=movArr().filter(m=>m.tipo!=='cargo'&&m.tipo!=='nc').reduce((a,m)=>a+Number(m.monto),0);
+  const gastos=gastosArr().reduce((a,g)=>a+Number(g.monto),0);
+  const porCobrar=mora.reduce((a,e)=>a+(-saldo(e.id)),0);
+  const susp=sancArr().filter(s=>s.estado==='vigente'||s.estado==='suspendido');
+  const prox=partidosArr().filter(p=>p.estado!=='jugado').slice(0,12);
+  return `<h2>Tablero — ${esc(liga().torneo)}</h2>
+  <div class="grid g4">
+    <div class="card kpi"><span>Equipos activos</span><b>${eqs.length}</b></div>
+    <div class="card kpi"><span>Equipos en mora</span><b class="${mora.length?'neg':''}">${mora.length}</b></div>
+    <div class="card kpi"><span>Por cobrar a equipos</span><b class="neg">${L(porCobrar)}</b></div>
+    <div class="card kpi"><span>Ingresos registrados</span><b class="pos">${L(caja)}</b></div>
+    <div class="card kpi"><span>Gastos registrados</span><b>${L(gastos)}</b></div>
+    <div class="card kpi"><span>Jugadores suspendidos</span><b>${susp.length}</b></div>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h3 style="margin-top:0">Semáforo de solvencia</h3><div class="tbl"><table><tr><th>Equipo</th><th class="num">Saldo</th><th>Estado</th></tr>
+    ${eqs.map(e=>{const s=saldo(e.id);return `<tr><td>${eqLogo(e,20)}${esc(e.nombre)}</td><td class="num ${s<0?'neg':'pos'}">${L(s)}</td><td><span class="sem ${s<0?'r':'v'}"></span>${s<0?'En mora — no habilitado':'Al día'}</td></tr>`;}).join('')||'<tr><td colspan=3 class="muted">Sin equipos registrados. Andá a Configuración para cargarlos.</td></tr>'}</table></div></div>
+    <div class="card"><h3 style="margin-top:0">Próximos partidos</h3><div class="tbl"><table><tr><th>Fecha</th><th>J</th><th>Partido</th><th>Cancha</th><th>Hora</th></tr>
+    ${prox.map(p=>`<tr><td>${fdate(p.fecha)}</td><td>${p.jornada||''}</td><td>${esc(eqName(p.localId))} vs ${esc(eqName(p.visitaId))}</td><td>${p.cancha||''}</td><td>${p.hora||''}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Sin partidos programados.</td></tr>'}</table></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Sanciones vigentes</h3><div class="tbl"><table><tr><th>Jugador</th><th>Equipo</th><th>Tipo</th><th>Estado</th><th>Cumplidos</th></tr>
+  ${susp.map(s=>`<tr><td>${esc(jName(s.jugadorId))}</td><td>${esc(eqName(s.equipoId))}</td><td>${s.tipo==='amarillas'?'3 amarillas':s.tipo==='roja'?'Roja':'Otra'}</td><td>${esc(s.estado)}</td><td>${s.cumplidos||0}/${s.partidos||1}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Ninguna.</td></tr>'}</table></div></div>`;
+}
+
+/* --- Secretaría --- */
+function vSecretaria(){
+  const t=curTab('secretaria','equipos');
+  let h=`<h2>Secretaría</h2>`+tabs('secretaria',[['equipos','Equipos'],['bajas','Historial de bajas'],['jugadores','Jugadores'],['actas','Actas y notificaciones']]);
+  const estadoPill=e=>`<span class="pill ${e.estado==='desafiliado'||e.estado==='expulsado'?'bad':e.estado==='retirado'?'grey':e.estado==='suspendido'?'warn':'ok'}">${esc(e.estado||'activo')}</span>`;
+  if(t==='equipos'){
+    const eqs=equiposArr(); const act=eqs.filter(isActivo);
+    h+=`<div class="row noprint" style="margin-bottom:10px"><button data-act="eq-new">+ Agregar equipo</button><input class="search" placeholder="Buscar equipo…" data-filter="eq"><span class="pill">${act.length} activos · ${eqs.length-act.length} de baja · ${eqs.length} en el registro</span></div>
+    <div class="tbl"><table id="tbl-eq"><tr><th>#</th><th>Equipo</th><th>Delegado</th><th>Teléfono</th><th>Estado</th><th class="num">Jugadores</th><th class="num">Saldo</th><th></th></tr>
+    ${eqs.map((e,i)=>{const s=saldo(e.id);const nj=jugadoresArr().filter(j=>j.equipoId===e.id).length;const activo=isActivo(e);const limpio=!movArr().some(m=>m.equipoId===e.id)&&!nj&&!partidosArr().some(p=>p.localId===e.id||p.visitaId===e.id);
+      return `<tr data-row="${esc(e.nombre)}" ${activo?'':'style="opacity:.65"'}><td>${i+1}</td><td>${eqLogo(e,26)}<b>${esc(e.nombre)}</b>${e.presidente||e.correo?`<div class="small muted">${esc(e.presidente||'')}${e.correo?' · '+esc(e.correo):''}</div>`:''}${e.baja?`<div class="small muted">${esc(e.baja.tipo||'')} · ${fdate(e.baja.fecha)}</div>`:''}</td><td>${esc(e.delegado||'')}</td><td>${esc(e.telefono||'')}</td><td>${estadoPill(e)}</td><td class="num">${nj}</td><td class="num ${s<0?'neg':'pos'}">${L(s)}</td><td class="noprint" style="white-space:nowrap"><button class="sm sec" data-act="eq-edit" data-id="${e.id}">Editar</button> ${activo?`<button class="sm warn" data-act="eq-baja" data-id="${e.id}">Dar de baja</button>`:`<button class="sm ok" data-act="eq-alta" data-id="${e.id}">Reactivar</button>`} <a class="btn sm" href="#tesoreria" data-act="eq-cta" data-id="${e.id}">Cuenta</a>${Store.isAdmin&&limpio?` <button class="sm bad" data-act="eq-del" data-id="${e.id}" title="Solo equipos sin movimientos, jugadores ni partidos">Eliminar</button>`:''}</td></tr>`;}).join('')||'<tr><td colspan=8 class="muted">Sin equipos. Usá "+ Agregar equipo" o la carga inicial en Configuración.</td></tr>'}</table></div>
+    <p class="small muted">Un equipo con historial nunca se borra: se da de baja (desafiliado, expulsado o retirado) y conserva su estado de cuenta, jugadores y sanciones. "Eliminar" solo aparece para registros vacíos creados por error.</p>`;
+  } else if(t==='bajas'){
+    const rows=[]; equiposArr().forEach(e=>(e.historial||[]).forEach(hh=>rows.push(Object.assign({eq:e},hh)))); rows.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+    h+=`<div class="tbl"><table><tr><th>Fecha</th><th>Equipo</th><th>Evento</th><th>Motivo</th><th>Referencia</th><th class="num">Saldo al evento</th></tr>${rows.map(r=>`<tr><td>${fdate(r.fecha)}</td><td><b>${esc(r.eq.nombre)}</b> ${estadoPill(r.eq)}</td><td>${esc(r.evento)}</td><td class="small">${esc(r.motivo||'')}</td><td class="small">${esc(r.ref||'')}</td><td class="num ${(r.saldo||0)<0?'neg':'pos'}">${r.saldo!=null?L(r.saldo):''}</td></tr>`).join('')||'<tr><td colspan=6 class="muted">Sin bajas ni reingresos registrados.</td></tr>'}</table></div>`;
+  } else if(t==='jugadores'){
+    const f=subtab.jugEq||'';
+    h+=`<div class="row noprint" style="margin-bottom:10px"><button data-act="j-new">+ Jugador (uno por uno)</button><button class="sec" data-act="j-import">Importar listado (Excel / CSV / pegar)</button>${selEquipos('f',f,'data-jugeq="1"')}<input class="search" placeholder="Buscar jugador…" data-filter="jug"></div>
+    <div class="tbl"><table><tr><th>Jugador</th><th>Equipo</th><th>Carnet</th><th>Vigencia</th><th>Amarillas acum.</th><th>Estado</th><th></th></tr>
+    ${jugadoresArr().filter(j=>!f||j.equipoId===f).sort((a,b)=>(eqName(a.equipoId)+a.nombre).localeCompare(eqName(b.equipoId)+b.nombre)).map(j=>`<tr data-row="${esc(j.nombre)} ${esc(eqName(j.equipoId))}"><td><b>${esc(j.nombre)}</b></td><td>${esc(eqName(j.equipoId))}</td><td>${esc(j.carnet||'')}</td><td>${esc(j.vigencia||'')}</td><td>${'🟨'.repeat(Number(j.amarillas)||0)||'—'}</td><td>${j.suspendido?'<span class="pill bad">Suspendido</span>':j.estado==='inactivo'?'<span class="pill grey">Inactivo</span>':'<span class="pill ok">Habilitado</span>'}</td><td class="noprint"><button class="sm sec" data-act="j-edit" data-id="${j.id}">Editar</button></td></tr>`).join('')||'<tr><td colspan=7 class="muted">Sin jugadores.</td></tr>'}</table></div>`;
+  } else {
+    const actas=Object.entries(S.actas).map(([id,a])=>Object.assign({id},a)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+    h+=`<div class="row noprint" style="margin-bottom:10px"><button data-act="acta-new">+ Acta / notificación</button></div>
+    <div class="tbl"><table><tr><th>Fecha</th><th>Tipo</th><th>Asunto</th><th>Destinatario</th><th>Resumen / acuerdos</th><th></th></tr>
+    ${actas.map(a=>`<tr><td>${fdate(a.fecha)}</td><td>${esc(a.tipo)}</td><td><b>${esc(a.asunto)}</b></td><td>${esc(a.equipoId?eqName(a.equipoId):(a.destino||'General'))}</td><td class="small">${esc(a.texto||'')}</td><td class="noprint"><button class="sm sec" data-act="acta-edit" data-id="${a.id}">Editar</button></td></tr>`).join('')||'<tr><td colspan=6 class="muted">Sin registros.</td></tr>'}</table></div>`;
+  }
+  return h;
+}
+
+/* --- Competencia --- */
+function vCompetencia(){
+  const t=curTab('competencia','calendario');
+  let h=`<h2>Competencia — ${esc(liga().torneo)}</h2>`+tabs('competencia',[['calendario','Calendario'],['tabla','Tabla de posiciones'],['goleo','Tarjetas']]);
+  if(t==='calendario'){
+    const ps=partidosArr(); const jornadas=[...new Set(ps.map(p=>p.jornada))].sort((a,b)=>a-b);
+    const jsel=subtab.jornada!=null?subtab.jornada:(ps.find(p=>p.estado!=='jugado')||{}).jornada;
+    h+=`<div class="row noprint" style="margin-bottom:10px"><button data-act="p-new">+ Partido</button><button class="sec" data-act="fixture">Generar fixture (todos contra todos)</button>
+    <select data-jsel="1"><option value="">Todas las jornadas</option>${jornadas.map(j=>`<option value="${j}" ${String(j)===String(jsel)?'selected':''}>Jornada ${j}</option>`).join('')}</select>
+    ${ps.length?`<button class="bad sm" data-act="fixture-del">Borrar partidos no jugados</button>`:''}</div>`;
+    const list=ps.filter(p=>jsel==null||jsel===''||String(p.jornada)===String(jsel));
+    h+=`<div class="tbl"><table><tr><th>J</th><th>Fecha</th><th>Cancha</th><th>Hora</th><th>Local</th><th class="num">Res.</th><th>Visita</th><th>Tipo</th><th>Estado</th><th></th></tr>
+    ${list.map(p=>{const sl=saldoAl(p.localId,p.fecha||today()),sv=saldoAl(p.visitaId,p.fecha||today());const semL=`<span class="sem ${sl<0?'r':'v'}" title="Saldo ${L(sl)}"></span>`,semV=`<span class="sem ${sv<0?'r':'v'}" title="Saldo ${L(sv)}"></span>`;
+      return `<tr><td>${p.jornada||''}</td><td>${fdate(p.fecha)}</td><td>${p.cancha||''}</td><td>${p.hora||''}</td><td>${semL}${esc(eqName(p.localId))}</td><td class="num"><b>${p.estado==='jugado'?`${p.golesL}–${p.golesV}`:'vs'}</b></td><td>${semV}${esc(eqName(p.visitaId))}</td><td class="small">${esc(TIPOS_PARTIDO[p.tipo]||'Jornada')}</td><td>${p.estado==='jugado'?'<span class="pill ok">Jugado</span>':'<span class="pill grey">Programado</span>'}</td><td class="noprint" style="white-space:nowrap">${p.estado==='jugado'?`<button class="sm sec" data-act="p-ver" data-id="${p.id}">Acta</button>`:`<button class="sm ok" data-act="p-acta" data-id="${p.id}">Registrar acta</button> <button class="sm sec" data-act="p-edit" data-id="${p.id}">Editar</button>`}</td></tr>`;}).join('')||'<tr><td colspan=10 class="muted">Sin partidos. Generá el fixture o agregá partidos.</td></tr>'}</table></div>
+    <p class="small muted">El semáforo muestra el saldo del equipo a la fecha del partido: rojo = en mora (Reglamento Art. 31.2 y Estatutos Art. 6.2). Al registrar el acta se cargan automáticamente la jornada y la ambulancia a ambos equipos.</p>`;
+  } else if(t==='tabla'){
+    const tb={}; equiposArr().forEach(e=>tb[e.id]={e,pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0});
+    partidosArr().filter(p=>p.estado==='jugado'&&!['cuartos','cuartosCopa','semis','semisCopa','final','finalCopa','linave'].includes(p.tipo)).forEach(p=>{const a=tb[p.localId],b=tb[p.visitaId];if(!a||!b)return;a.pj++;b.pj++;a.gf+=p.golesL;a.gc+=p.golesV;b.gf+=p.golesV;b.gc+=p.golesL;if(p.golesL>p.golesV){a.pg++;b.pp++;a.pts+=3;}else if(p.golesL<p.golesV){b.pg++;a.pp++;b.pts+=3;}else{a.pe++;b.pe++;a.pts++;b.pts++;}});
+    const rows=Object.values(tb).filter(r=>isActivo(r.e)).sort((x,y)=>y.pts-x.pts||(y.gf-y.gc)-(x.gf-x.gc)||y.gf-x.gf);
+    h+=`<div class="tbl"><table><tr><th>#</th><th>Equipo</th><th class="num">PJ</th><th class="num">PG</th><th class="num">PE</th><th class="num">PP</th><th class="num">GF</th><th class="num">GC</th><th class="num">DG</th><th class="num">Pts</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.e.nombre)}</b></td><td class="num">${r.pj}</td><td class="num">${r.pg}</td><td class="num">${r.pe}</td><td class="num">${r.pp}</td><td class="num">${r.gf}</td><td class="num">${r.gc}</td><td class="num">${r.gf-r.gc}</td><td class="num"><b>${r.pts}</b></td></tr>`).join('')}</table></div>`;
+  } else {
+    const js=jugadoresArr().filter(j=>(j.amarillasTotal||0)+(j.rojasTotal||0)>0).sort((a,b)=>((b.amarillasTotal||0)+(b.rojasTotal||0)*3)-((a.amarillasTotal||0)+(a.rojasTotal||0)*3));
+    h+=`<div class="tbl"><table><tr><th>Jugador</th><th>Equipo</th><th class="num">Amarillas (temporada)</th><th class="num">Acumuladas (ciclo)</th><th class="num">Rojas</th></tr>${js.map(j=>`<tr><td>${esc(j.nombre)}</td><td>${esc(eqName(j.equipoId))}</td><td class="num">${j.amarillasTotal||0}</td><td class="num">${j.amarillas||0}</td><td class="num">${j.rojasTotal||0}</td></tr>`).join('')||'<tr><td colspan=5 class="muted">Sin tarjetas registradas.</td></tr>'}</table></div>`;
+  }
+  return h;
+}
+
+/* --- Disciplina --- */
+function vDisciplina(){
+  const t=curTab('disciplina','vigentes'); const all=sancArr();
+  let h=`<h2>Comisión de Disciplina</h2>`+tabs('disciplina',[['vigentes','Vigentes'],['historial','Historial'],['nueva','Aplicar sanción'],['catalogo','Catálogo de faltas y penas']]);
+  const tt=tarifas();
+  const quien=s=>s.jugadorId?jName(s.jugadorId):(s.persona?s.persona+' <span class="chip">directivo</span>':eqName(s.equipoId)+' <span class="chip">equipo</span>');
+  const pena=s=>s.unidad==='dias'?`${s.dias} días (hasta ${fdate(s.fechaFin)})`:s.unidad==='definitiva'||s.definitiva?'Expulsión definitiva':s.unidad==='ninguna'?(s.puntos?'Pérdida de puntos':'')+(s.multa?` · multa ${L(s.multa)}`:''):`${s.cumplidos||0}/${s.partidos||1} partidos`;
+  const row=s=>{const chk=s.estado==='vigente'?conmutaCheck(s):null; const venc=s.estado==='vigente'&&!isVigente(s); return `<tr><td>${fdate(s.fecha)}</td><td><b>${quien(s)}</b></td><td>${esc(eqName(s.equipoId))}</td><td>${s.tipo==='amarillas'?'<span class="chip y">3 amarillas</span>':s.partidoId?'<span class="chip r">Acta arbitral</span>':'<span class="chip">Comisión</span>'} <span class="small">${esc(s.motivo||'')}${s.vez>1?` <b>· reincidencia #${s.vez}</b>`:''}</span></td><td class="small">${pena(s)}</td><td><span class="pill ${venc||s.estado==='cumplida'||s.estado==='habilitada'||s.estado==='aplicada'?'ok':s.estado==='conmutada'?'warn':s.estado==='anulada'?'grey':'bad'}">${venc?'vencida':esc(s.estado)}</span>${s.pendienteDictamen?' <span class="pill warn">por ratificar</span>':''}</td><td class="noprint" style="white-space:nowrap">
+    ${s.estado==='suspendido'?`<button class="sm ok" data-act="s-hab" data-id="${s.id}">Habilitar (${L(tt.amarillas)})</button>`:''}
+    ${s.estado==='vigente'&&!venc?`<button class="sm sec" data-act="s-edit" data-id="${s.id}">Dictamen</button> <button class="sm warn" data-act="s-conm" data-id="${s.id}" ${chk?`disabled title="${esc(chk)}"`:''}>Conmutar</button>`:''}
+    ${(s.estado==='vigente'||s.estado==='suspendido'||s.estado==='aplicada')&&Store.isAdmin?`<button class="sm bad" data-act="s-anular" data-id="${s.id}">Anular</button>`:''}</td></tr>`;};
+  const TH='<tr><th>Fecha</th><th>Sancionado</th><th>Equipo</th><th>Falta</th><th>Pena</th><th>Estado</th><th></th></tr>';
+  if(t==='vigentes'){
+    const v=all.filter(s=>isVigente(s)||s.pendienteDictamen);
+    h+=`<div class="tbl"><table>${TH}${v.map(row).join('')||'<tr><td colspan=7 class="muted">Sin sanciones vigentes.</td></tr>'}</table></div>
+    <p class="small muted">Automático: 3 amarillas → suspensión y habilitación de ${L(tt.amarillas)}; expulsión en acta → pena del catálogo, pendiente de ratificar por la Comisión; reincidencia en el torneo: 2.ª vez doble pena, 3.ª y siguientes un partido más (Art. 21). Conmuta: ≥ 50 % cumplido, una vez por año, ${L(tt.conmuta)} por partido (${L(tt.conmutaMes)} por mes en Arts. 22.15/22.16), nunca por agresión al árbitro.</p>`;
+  } else if(t==='historial'){
+    h+=`<div class="tbl"><table>${TH}${all.map(row).join('')||'<tr><td colspan=7 class="muted">Sin registros.</td></tr>'}</table></div>`;
+  } else if(t==='catalogo'){
+    const cat=catalogo(); const grp={jugador:'Jugadores (Art. 21)',directivo:'Directivos y dirigentes (Art. 22)',equipo:'Equipos (Arts. 18 y 23)'};
+    h+=`<p class="small muted">Catálogo precargado del Código de Penas (enero 2024). Las penas se aplican con un clic desde el acta arbitral o desde "Aplicar sanción". ${Store.isAdmin?'Podés editar montos y penas en Configuración → Catálogo.':''}</p>`;
+    for(const g of ['jugador','directivo','equipo']) h+=`<h3>${grp[g]}</h3><div class="tbl"><table><tr><th>Artículo</th><th>Falta</th><th>Pena</th><th class="num">Multa</th><th>Obs.</th></tr>${cat.filter(c=>c.aplica===g).map(c=>`<tr><td>${esc(c.art)}</td><td>${esc(c.falta)}</td><td>${c.unidad==='partidos'?c.pena+' partido(s)':c.unidad==='dias'?c.pena+' días':c.unidad==='definitiva'?'Expulsión definitiva':(c.puntos?'Pérdida de puntos':'—')}${c.indemniza?' + pago de jornada':''}</td><td class="num">${c.multa?L(c.multa):''}</td><td class="small">${c.noConmuta?'No conmutable. ':''}${esc(c.nota||'')}</td></tr>`).join('')}</table></div>`;
+  } else {
+    const cat=catalogo();
+    h+=`<div class="card" style="max-width:720px"><p class="small muted">Elegí la falta del catálogo: la pena, la multa y la reincidencia se calculan solas. Para faltas de jugadores, el sistema cuenta las veces anteriores en el torneo.</p>
+    <form id="fSanc"><label>Aplica a</label><select name="aplica" id="sAplica"><option value="jugador">Jugador</option><option value="directivo">Directivo o dirigente</option><option value="equipo">Equipo</option></select>
+    <div id="sJug"><label>Jugador</label><select name="jugadorId"><option value="">—</option>${jugadoresArr().sort((a,b)=>(eqName(a.equipoId)+a.nombre).localeCompare(eqName(b.equipoId)+b.nombre)).map(j=>`<option value="${j.id}">${esc(eqName(j.equipoId))} — ${esc(j.nombre)}</option>`).join('')}</select></div>
+    <div id="sDir" style="display:none"><label>Nombre del directivo / dirigente</label><input name="persona"></div>
+    <div id="sEq" style="display:none"><label>Equipo</label>${selEquipos('equipoId','')}</div>
+    <label>Falta</label><select name="catId" id="sCat">${cat.map(c=>`<option value="${c.id}" data-aplica="${c.aplica}">${esc(c.art)} — ${esc(c.falta)}</option>`).join('')}</select>
+    <div id="sPreview" class="banner info" style="margin-top:8px"></div>
+    <div class="row"><div style="flex:1"><label>Fecha de la falta</label><input name="fecha" type="date" value="${today()}"></div><div style="flex:1"><label>Ajuste de pena (opcional)</label><input name="penaAjuste" type="number" min="0" placeholder="partidos o días"></div></div>
+    <label>Detalle / referencia (acta, sesión, resolución)</label><input name="detalle">
+    <div class="actions" style="margin-top:12px"><button type="submit">Aplicar sanción</button></div></form></div>`;
+  }
+  return h;
+}
+
+/* --- Tesorería --- */
+const RUBROS=['Arbitraje','Canchas','Ambulancia / paramédicos','Trofeos y premiación','Papelería y carnets','Convivio y eventos','Transporte y viáticos','Comisiones bancarias','Otros'];
+function vTesoreria(){
+  const t=curTab('tesoreria','estado'); const tt=tarifas();
+  let h=`<h2>Tesorería</h2>`+tabs('tesoreria',[['estado','Estado de cuenta por equipo'],['libro','Libro diario y consultas'],['corte','Corte de caja'],['gastos','Egresos de la Liga'],['cargos','Cargos periódicos y multas']]);
+  if(t==='estado'){
+    const eq=subtab.eqCta||(equiposArr()[0]||{}).id||'';
+    h+=`<div class="row noprint" style="margin-bottom:10px">${selEquipos('eq',eq,'data-eqcta="1"')}<button data-act="dep-new" data-eq="${eq}">+ Registrar pago / depósito</button><button class="sec" data-act="cargo-new" data-eq="${eq}">+ Cargo manual</button><button class="sec" data-act="nc-new" data-eq="${eq}">+ Nota de crédito (JD)</button><button class="sec" data-act="copy-cta" data-eq="${eq}">Copiar</button><button class="sec" data-act="dl-cta" data-eq="${eq}">Descargar estado (HTML)</button></div>`;
+    { const eqs=equiposArr(); const res=eqs.map(e=>{let c=0,a=0,n=0,ult='';movArr().filter(m=>m.equipoId===e.id).forEach(m=>{if(m.tipo==='cargo')c+=Number(m.monto);else if(m.tipo==='nc')n+=Number(m.monto);else{a+=Number(m.monto);if((m.fecha||'')>ult)ult=m.fecha;}});return {e,c,a,n,s:a+n-c,ult};});
+      const act=res.filter(r=>isActivo(r.e)); const mora=act.filter(r=>r.s<0), favor=act.filter(r=>r.s>0);
+      const open=subtab.resSaldos!==false;
+      h+=`<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>Resumen de saldos — ${act.length} equipos activos</b><div class="row"><span class="pill bad">${mora.length} en mora · ${L(mora.reduce((x,r)=>x+r.s,0))}</span><span class="pill ok">${favor.length} con saldo a favor · ${L(favor.reduce((x,r)=>x+r.s,0))}</span><span class="pill">${act.length-mora.length-favor.length} en cero</span><button class="sm sec noprint" data-act="res-toggle">${open?'Ocultar detalle':'Ver detalle'}</button></div></div>
+      ${open?`<div class="tbl" style="margin-top:8px;max-height:340px"><table><tr><th>Equipo</th><th class="num">Cargos</th><th class="num">Depósitos</th><th class="num">N/C</th><th class="num">Saldo</th><th>Último pago</th><th>Estado</th></tr>${res.sort((x,y)=>x.s-y.s).map(r=>`<tr style="cursor:pointer" data-act="res-eq" data-id="${r.e.id}" ${r.e.id===eq?'class="on"':''}><td>${eqLogo(r.e,18)}${esc(r.e.nombre)}${r.e.estado&&r.e.estado!=='activo'?` <span class="pill grey">${esc(r.e.estado)}</span>`:''}</td><td class="num">${L(r.c)}</td><td class="num">${L(r.a)}</td><td class="num">${r.n?L(r.n):''}</td><td class="num ${r.s<0?'neg':'pos'}"><b>${L(r.s)}</b></td><td class="small">${r.ult?fdate(r.ult):'—'}</td><td><span class="sem ${r.s<0?'r':'v'}"></span>${r.s<0?'Mora':r.s>0?'A favor':'Al día'}</td></tr>`).join('')}<tr><td><b>Totales</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.c,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.a,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.n,0))}</b></td><td class="num"><b>${L(res.reduce((x,r)=>x+r.s,0))}</b></td><td colspan=2></td></tr></table></div>`:''}</div>`; }
+    if(eq){
+      let s=0; const ms=movArr().filter(m=>m.equipoId===eq);
+      const rows=ms.map(m=>{const c=m.tipo==='cargo'?Number(m.monto):0,a=m.tipo!=='cargo'?Number(m.monto):0;s+=a-c;return `<tr><td>${fdate(m.fecha)}</td><td class="small">${m.recibo?`<span class="chip">${esc(m.recibo)}</span>`:''}</td><td>${esc(m.concepto)}${m.ref?` <span class="small muted">(${esc(m.ref)})</span>`:''}${m.tipo==='nc'?` <span class="chip">N/C aprobada: ${esc(m.aprobadoPor||'')}</span>`:''}</td><td class="num neg">${c?L(c):''}</td><td class="num pos">${a?L(a):''}</td><td class="num ${s<0?'neg':'pos'}">${L(s)}</td><td class="noprint" style="white-space:nowrap">${m.tipo!=='cargo'?`<button class="sm sec" data-act="recibo" data-id="${m.id}">Recibo</button>`:''} ${Store.isAdmin&&m.origen!=='auto'?`<button class="sm bad" data-act="mov-del" data-id="${m.id}">✕</button>`:''}</td></tr>`;}).join('');
+      const fin=saldo(eq); const e=S.equipos[eq]||{};
+      h+=`<div class="card"><div class="row" style="justify-content:space-between"><div><b style="font-size:17px">${esc(eqName(eq))}</b> ${e.estado&&e.estado!=='activo'?`<span class="pill bad">${esc(e.estado)}</span>`:''}<div class="small muted">Delegado: ${esc(e.delegado||'—')} · ${ms.length} movimientos</div></div><div style="text-align:right"><span class="small muted">SALDO ACTUAL</span><br><b style="font-size:22px" class="${fin<0?'neg':'pos'}">${L(fin)}</b><br><span class="sem ${fin<0?'r':'v'}"></span>${fin<0?'EN MORA':'AL DÍA'}</div></div></div>
+      <div class="tbl" style="margin-top:10px"><table><tr><th>Fecha</th><th>No.</th><th>Concepto</th><th class="num">Cargo</th><th class="num">Abono</th><th class="num">Saldo</th><th></th></tr>${rows||'<tr><td colspan=7 class="muted">Sin movimientos.</td></tr>'}</table></div>`;
+    }
+  } else if(t==='libro'){
+    const [q0,q1]=quincenaActual(); const f=Object.assign({desde:q0,hasta:q1,eq:'',tipo:''},subtab.libroF||{});
+    const ms=movArr().filter(m=>(m.fecha||'')>=f.desde&&(m.fecha||'')<=f.hasta&&(!f.eq||m.equipoId===f.eq)&&(!f.tipo||m.tipo===f.tipo));
+    const gs=gastosArr().filter(g=>g.fecha>=f.desde&&g.fecha<=f.hasta&&!f.eq&&(!f.tipo||f.tipo==='gasto'));
+    const tc=ms.filter(m=>m.tipo==='cargo').reduce((a,m)=>a+Number(m.monto),0),td=ms.filter(m=>m.tipo==='deposito').reduce((a,m)=>a+Number(m.monto),0),tn=ms.filter(m=>m.tipo==='nc').reduce((a,m)=>a+Number(m.monto),0),tg=gs.reduce((a,g)=>a+Number(g.monto),0);
+    const lines=[].concat(ms.map(m=>({fecha:m.fecha,no:m.recibo||'',cuenta:eqName(m.equipoId),concepto:m.concepto+(m.ref?' ('+m.ref+')':''),tipo:m.tipo==='cargo'?'Cargo':m.tipo==='nc'?'Nota de crédito':'Depósito',debe:m.tipo==='cargo'?Number(m.monto):0,haber:m.tipo!=='cargo'?Number(m.monto):0,id:m.id,mov:true})),gs.map(g=>({fecha:g.fecha,no:g.numero||'',cuenta:g.beneficiario,concepto:g.concepto+' ['+(g.rubro||'')+']',tipo:'Egreso',debe:Number(g.monto),haber:0,id:g.id}))).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    h+=`<div class="card noprint"><form id="fLibro" class="row inline"><label>Desde</label><input name="desde" type="date" value="${f.desde}"><label>Hasta</label><input name="hasta" type="date" value="${f.hasta}"><label>Equipo</label>${selEquipos('eq',f.eq)}<label>Tipo</label><select name="tipo"><option value="">Todos</option><option value="deposito" ${f.tipo==='deposito'?'selected':''}>Depósitos</option><option value="cargo" ${f.tipo==='cargo'?'selected':''}>Cargos</option><option value="nc" ${f.tipo==='nc'?'selected':''}>Notas de crédito</option><option value="gasto" ${f.tipo==='gasto'?'selected':''}>Egresos</option></select><button type="submit">Consultar</button><button type="button" class="sec" data-act="q-prev">◀ Quincena anterior</button><button type="button" class="sec" data-act="q-act">Quincena actual</button><button type="button" class="sec" data-act="dl-libro">Exportar CSV</button></form></div>
+    <div class="grid g4" style="margin:10px 0"><div class="card kpi"><span>Cargos a equipos</span><b>${L(tc)}</b></div><div class="card kpi"><span>Depósitos recibidos</span><b class="pos">${L(td)}</b></div><div class="card kpi"><span>Notas de crédito</span><b>${L(tn)}</b></div><div class="card kpi"><span>Egresos</span><b class="neg">${L(tg)}</b></div></div>
+    <div class="tbl"><table><tr><th>Fecha</th><th>No.</th><th>Cuenta / equipo</th><th>Concepto</th><th>Tipo</th><th class="num">Cargo / Egreso</th><th class="num">Abono</th><th></th></tr>${lines.map(l=>`<tr><td>${fdate(l.fecha)}</td><td class="small">${esc(l.no)}</td><td>${esc(l.cuenta)}</td><td class="small">${esc(l.concepto)}</td><td class="small">${l.tipo}</td><td class="num ${l.debe?'neg':''}">${l.debe?L(l.debe):''}</td><td class="num pos">${l.haber?L(l.haber):''}</td><td class="noprint">${l.mov&&l.tipo!=='Cargo'?`<button class="sm sec" data-act="recibo" data-id="${l.id}">Recibo</button>`:l.tipo==='Egreso'?`<button class="sm sec" data-act="egreso-doc" data-id="${l.id}">Comprobante</button>`:''}</td></tr>`).join('')||'<tr><td colspan=8 class="muted">Sin movimientos en el período.</td></tr>'}</table></div>`;
+  } else if(t==='corte'){
+    const [q0,q1]=quincenaActual(); const f=Object.assign({desde:q0,hasta:q1},subtab.corteF||{});
+    const dep=d=>movArr().filter(m=>m.tipo==='deposito'&&(m.fecha||'')<d).reduce((a,m)=>a+Number(m.monto),0), gas=d=>gastosArr().filter(g=>g.fecha<d).reduce((a,g)=>a+Number(g.monto),0);
+    const ini=dep(f.desde)-gas(f.desde); const ms=movArr().filter(m=>(m.fecha||'')>=f.desde&&(m.fecha||'')<=f.hasta); const gs=gastosArr().filter(g=>g.fecha>=f.desde&&g.fecha<=f.hasta);
+    const ing=ms.filter(m=>m.tipo==='deposito').reduce((a,m)=>a+Number(m.monto),0), egr=gs.reduce((a,g)=>a+Number(g.monto),0);
+    const porClase={}; ms.filter(m=>m.tipo==='cargo').forEach(m=>{porClase[m.clase||'otros']=(porClase[m.clase||'otros']||0)+Number(m.monto);});
+    const porRubro={}; gs.forEach(g=>{porRubro[g.rubro||'Otros']=(porRubro[g.rubro||'Otros']||0)+Number(g.monto);});
+    const porBanco={}; ms.filter(m=>m.tipo==='deposito').forEach(m=>{porBanco[m.banco||'—']=(porBanco[m.banco||'—']||0)+Number(m.monto);});
+    const mora=equiposArr().filter(e=>saldoAl(e.id,f.hasta)<0).map(e=>({e,s:saldoAl(e.id,f.hasta)})).sort((a,b)=>a.s-b.s);
+    const NOM={jornada:'Jornadas',ambulancia:'Ambulancia',mensualidad:'Mensualidades',cuotaAnual:'Cuota anual',amarillas:'Habilitación amarillas',conmuta:'Conmutas',multaCP:'Multas Código de Penas',indemnizacion:'Indemnizaciones',inasistSesion:'Inasistencia sesiones',inasistCongreso:'Inasistencia Congreso',noDelegar:'No delegar',uniforme:'Uniforme',inscripcion:'Inscripciones',revalidacion:'Revalidaciones',cambioNombre:'Cambio de nombre',ligaNacional:'Jug. Liga Nacional',talonario:'Talonarios',ultimoLugar:'Multa último lugar',otros:'Otros'};
+    h+=`<div class="card noprint"><form id="fCorte" class="row inline"><label>Período del</label><input name="desde" type="date" value="${f.desde}"><label>al</label><input name="hasta" type="date" value="${f.hasta}"><button type="submit">Generar corte</button><button type="button" class="sec" data-act="dl-corte">Descargar informe (HTML)</button></form></div>
+    <div id="corteDoc"><h3>Corte de caja del ${fdate(f.desde)} al ${fdate(f.hasta)}</h3>
+    <div class="grid g4"><div class="card kpi"><span>Saldo inicial de caja</span><b>${L(ini)}</b></div><div class="card kpi"><span>(+) Ingresos (depósitos)</span><b class="pos">${L(ing)}</b></div><div class="card kpi"><span>(−) Egresos</span><b class="neg">${L(egr)}</b></div><div class="card kpi"><span>Saldo final de caja</span><b>${L(ini+ing-egr)}</b></div></div>
+    <div class="grid g2" style="margin-top:12px"><div class="card"><h3 style="margin-top:0">Ingresos por banco / medio</h3><div class="tbl"><table>${Object.entries(porBanco).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${L(v)}</td></tr>`).join('')||'<tr><td class="muted">—</td></tr>'}</table></div><h3>Cargos generados por concepto</h3><div class="tbl"><table>${Object.entries(porClase).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(NOM[k]||k)}</td><td class="num">${L(v)}</td></tr>`).join('')||'<tr><td class="muted">—</td></tr>'}<tr><td><b>Total cargos</b></td><td class="num"><b>${L(Object.values(porClase).reduce((a,b)=>a+b,0))}</b></td></tr></table></div></div>
+    <div class="card"><h3 style="margin-top:0">Egresos por rubro</h3><div class="tbl"><table>${Object.entries(porRubro).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${L(v)}</td></tr>`).join('')||'<tr><td class="muted">—</td></tr>'}<tr><td><b>Total egresos</b></td><td class="num"><b>${L(egr)}</b></td></tr></table></div><h3>Equipos en mora al cierre del período</h3><div class="tbl"><table>${mora.map(r=>`<tr><td>${esc(r.e.nombre)}</td><td class="num neg">${L(r.s)}</td></tr>`).join('')||'<tr><td class="muted">Ninguno</td></tr>'}<tr><td><b>Total por cobrar</b></td><td class="num"><b>${L(mora.reduce((a,r)=>a+r.s,0))}</b></td></tr></table></div></div></div>
+    <p class="small muted">Firmas: Tesorero(a) ______________________ · Fiscal ______________________ · Presidente ______________________</p></div>`;
+  } else if(t==='gastos'){
+    const gs=gastosArr();
+    h+=`<div class="row noprint" style="margin-bottom:10px"><button data-act="gasto-new">+ Registrar egreso</button></div><div class="tbl"><table><tr><th>No.</th><th>Fecha</th><th>Rubro</th><th>Concepto</th><th>Beneficiario</th><th>Soporte</th><th>No. doc / cheque</th><th class="num">Monto</th><th></th></tr>${gs.map(g=>`<tr><td class="small">${esc(g.numero||'')}</td><td>${fdate(g.fecha)}</td><td class="small">${esc(g.rubro||'')}</td><td>${esc(g.concepto)}</td><td>${esc(g.beneficiario||'')}</td><td>${esc(g.soporte||'')}${g.cai?' <span class="chip">CAI</span>':''}</td><td>${esc(g.documento||'')}${g.cheque?` · Ch. ${esc(g.cheque)}`:''}</td><td class="num">${L(g.monto)}</td><td class="noprint" style="white-space:nowrap"><button class="sm sec" data-act="egreso-doc" data-id="${g.id}">Comprobante</button> ${Store.isAdmin?`<button class="sm bad" data-act="gasto-del" data-id="${g.id}">✕</button>`:''}</td></tr>`).join('')||'<tr><td colspan=9 class="muted">Sin egresos.</td></tr>'}<tr><td colspan=7><b>Total</b></td><td class="num"><b>${L(gs.reduce((a,g)=>a+Number(g.monto),0))}</b></td><td></td></tr></table></div>
+    <p class="small muted">Todo egreso lleva número correlativo de comprobante, rubro, beneficiario y soporte (factura con CAI, recibo, transferencia, cheque o planilla de árbitros).</p>`;
+  } else {
+    const y=liga().temporada;
+    h+=`<div class="grid g2"><div class="card"><h3 style="margin-top:0">Mensualidad (${L(tt.mensualidad)} por equipo activo)</h3><div class="row"><select id="mesSel">${MESES.slice(1).map((m,i)=>`<option value="${i+1}" ${i+1===new Date().getMonth()+1?'selected':''}>${m} ${y}</option>`).join('')}</select><button data-act="gen-mes">Generar cargos del mes</button></div><p class="small muted">Se omiten los equipos que ya tienen la mensualidad de ese mes cargada.</p>
+    <h3>Cuota anual de participación (${L(tt.cuotaAnual)})</h3><button class="sec" data-act="gen-anual">Generar cuota anual ${y}</button>
+    <h3>Saldo inicial de temporada</h3><p class="small muted">Para arrastrar el saldo de cierre 2026 de cada equipo (a favor o en contra) como primer movimiento del año.</p><button class="sec" data-act="saldo-ini">Cargar saldos iniciales</button></div>
+    <div class="card"><h3 style="margin-top:0">Multa o cargo por tarifa</h3><form id="fMulta"><label>Equipo</label>${selEquipos('equipoId','','required')}<label>Concepto</label><select name="clave">${Object.entries(MULTAS).map(([k,n])=>`<option value="${k}">${n} — ${L(tt[k])}</option>`).join('')}</select><div class="row"><div style="flex:1"><label>Cantidad</label><input name="cant" type="number" min="1" value="1"></div><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${today()}"></div></div><label>Detalle (sesión, jugador, acta…)</label><input name="detalle"><div class="actions" style="margin-top:10px"><button type="submit">Cargar</button></div></form></div></div>`;
+  }
+  return h;
+}
+
+/* --- Reportes --- */
+function vReportes(){
+  const ms=movArr(); const byClase={}; const byEq={};
+  ms.forEach(m=>{ if(m.tipo!=='cargo') return; const k=m.clase||'otros'; byClase[k]=(byClase[k]||0)+Number(m.monto); });
+  equiposArr().forEach(e=>{ const r={e,cargos:0,abonos:0,nc:0}; ms.filter(m=>m.equipoId===e.id).forEach(m=>{ if(m.tipo==='cargo') r.cargos+=Number(m.monto); else if(m.tipo==='nc') r.nc+=Number(m.monto); else r.abonos+=Number(m.monto); }); byEq[e.id]=r; });
+  const NOM={jornada:'Jornadas (árbitros y cancha)',ambulancia:'Ambulancia',mensualidad:'Mensualidades',cuotaAnual:'Cuota anual',amarillas:'Habilitación amarillas',conmuta:'Conmutas',multaCP:'Multas Código de Penas',indemnizacion:'Indemnizaciones',saldoInicial:'Saldo inicial',inasistSesion:'Inasistencia sesiones',inasistCongreso:'Inasistencia Congreso',noDelegar:'No delegar',uniforme:'Uniforme',inscripcion:'Inscripciones',revalidacion:'Revalidaciones',cambioNombre:'Cambio de nombre',ligaNacional:'Jugadores Liga Nacional',talonario:'Talonarios',ultimoLugar:'Multa último lugar',otros:'Otros cargos'};
+  const ing=ms.filter(m=>m.tipo==='deposito').reduce((a,m)=>a+Number(m.monto),0), gas=gastosArr().reduce((a,g)=>a+Number(g.monto),0);
+  return `<h2>Reportes</h2><div class="grid g2">
+  <div class="card"><h3 style="margin-top:0">Cargos por concepto (temporada)</h3><div class="tbl"><table><tr><th>Concepto</th><th class="num">Total</th></tr>${Object.entries(byClase).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(NOM[k]||k)}</td><td class="num">${L(v)}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">Sin datos.</td></tr>'}</table></div></div>
+  <div class="card"><h3 style="margin-top:0">Caja</h3><div class="tbl"><table><tr><td>Depósitos de equipos</td><td class="num pos">${L(ing)}</td></tr><tr><td>Gastos de la Liga</td><td class="num neg">${L(gas)}</td></tr><tr><td><b>Resultado</b></td><td class="num"><b>${L(ing-gas)}</b></td></tr><tr><td>Notas de crédito aprobadas</td><td class="num">${L(ms.filter(m=>m.tipo==='nc').reduce((a,m)=>a+Number(m.monto),0))}</td></tr></table></div><p class="small muted">Una nota de crédito reconoce un gasto que el equipo cubrió por la Liga; solo existe cuando la JD la aprueba y queda con firma y acta.</p></div></div>
+  <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Resumen por equipo</h3><div class="tbl"><table><tr><th>Equipo</th><th class="num">Cargos</th><th class="num">Depósitos</th><th class="num">N/C</th><th class="num">Saldo</th><th>Estado</th></tr>${Object.values(byEq).map(r=>{const s=r.abonos+r.nc-r.cargos;return `<tr><td>${esc(r.e.nombre)}</td><td class="num">${L(r.cargos)}</td><td class="num">${L(r.abonos)}</td><td class="num">${L(r.nc)}</td><td class="num ${s<0?'neg':'pos'}">${L(s)}</td><td><span class="sem ${s<0?'r':'v'}"></span>${s<0?'Mora':'Al día'}</td></tr>`;}).join('')}</table></div></div>`;
+}
+
+/* --- Auditoría --- */
+function vAuditoria(){
+  const days=Object.keys(S.bitacora).sort().reverse().slice(0,30); const rows=[];
+  days.forEach(d=>((S.bitacora[d]||{}).entries||[]).slice().reverse().forEach(e=>rows.push(e)));
+  return `<h2>Bitácora de auditoría</h2><p class="small muted">Registro inmutable de las operaciones: quién, cuándo y qué. Los cargos automáticos quedan además vinculados al partido o sanción que los originó.</p>
+  <div class="tbl"><table><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr>${rows.map(e=>`<tr><td class="small">${esc(new Date(e.ts).toLocaleString('es-HN'))}</td><td class="small" data-uid="${esc(e.uid)}">${esc(e.uid==='local'?'Local':e.uid.slice(0,8))}</td><td><b>${esc(e.accion)}</b></td><td class="small">${esc(e.detalle)}</td></tr>`).join('')||'<tr><td colspan=4 class="muted">Sin registros.</td></tr>'}</table></div>`;
+}
+
+/* --- Configuración --- */
+function vConfig(){
+  const tt=tarifas(), lg=liga();
+  return `<h2>Configuración</h2><div class="grid g2">
+  <div class="card"><h3 style="margin-top:0">Liga y temporada</h3><form id="fLiga"><label>Torneo en curso</label><input name="torneo" value="${esc(lg.torneo)}"><label>Temporada (año)</label><input name="temporada" type="number" value="${esc(lg.temporada)}"><div class="actions" style="margin-top:10px"><button type="submit" ${Store.isAdmin?'':'disabled'}>Guardar</button></div></form>
+  <h3>Carga masiva de equipos (opcional)</h3><p class="small muted">Para registrar un equipo con todos sus datos (presidente, delegado, contacto, correo, escudo, uniformes) usá <b>Secretaría → "+ Agregar equipo"</b>. Esta carga rápida solo crea los nombres: <code>Nombre; Delegado; Teléfono</code></p><form id="fEqImport"><textarea name="lista" placeholder="Independiente; Mario Guzmán; 3343-7868&#10;Bayer FC; …"></textarea><div class="actions" style="margin-top:8px"><button type="submit" ${Store.isAdmin?'':'disabled'}>Importar equipos</button></div></form>
+  <h3>Mantenimiento</h3><div class="row"><button class="sec" data-act="reset-amarillas" ${Store.isAdmin?'':'disabled'}>Reiniciar acumulado de amarillas (nuevo torneo)</button>${Store.mode==='local'?`<button class="bad" data-act="wipe">Borrar datos locales</button>`:''}</div>
+  ${Store.mode==='supabase'&&Store.isAdmin?`<h3>Usuarios y roles</h3><p class="small muted">admin = Junta Directiva (todo); operador = Tesorería y Secretaría (registra); consulta = lectura; delegado = lectura, con su equipo asignado.</p><div id="usuariosBox" class="small muted">Cargando usuarios…</div>`:''}</div>
+  <div class="card"><h3 style="margin-top:0">Tarifas vigentes (tabla de cobros)</h3><form id="fTarifas"><div class="grid" style="grid-template-columns:1fr 1fr;gap:6px 12px">${Object.keys(TARIFAS_DEF).map(k=>`<div><label>${esc(({jornada:'Jornada regular (por equipo)',nocturna:'Jornada nocturna',repechaje:'Repechaje',cuartos:'Cuartos Liga',cuartosCopa:'Cuartos Copa',semis:'Semifinal Liga',semisCopa:'Semifinal Copa',final:'Final Liga',finalCopa:'Final Copa',linave:'Juego LINAVE',ambulancia:'Ambulancia por partido',mensualidad:'Mensualidad',cuotaAnual:'Cuota anual',amarillas:'Habilitación amarillas',conmuta:'Conmuta por partido',conmutaMes:'Conmuta por mes (Arts. 22.15/22.16)',inasistSesion:'Inasistencia sesión',inasistCongreso:'Inasistencia Congreso',noDelegar:'No delegar juego',uniforme:'Uniforme no registrado',inscripcion:'Inscripción jugador',revalidacion:'Revalidación carnet',cambioNombre:'Cambio de nombre',ligaNacional:'Jugador Liga Nacional',talonario:'Talonario cambios',ultimoLugar:'Multa último lugar'})[k]||k)}</label><input name="${k}" type="number" step="0.01" value="${tt[k]}"></div>`).join('')}</div><div class="actions" style="margin-top:10px"><button type="submit" ${Store.isAdmin?'':'disabled'}>Guardar tarifas</button></div></form><p class="small muted">Los cambios de tarifa aplican a los cargos futuros; los ya generados no se modifican (quedan en bitácora).</p></div></div>`;
+}
+
+/* ---------- Acciones ---------- */
+function bindActions(root){
+  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ const [v,k]=b.dataset.tab.split(':'); subtab[v]=k; renderAll(); });
+  root.querySelectorAll('[data-filter]').forEach(inp=>inp.oninput=()=>{ const q=inp.value.toLowerCase(); root.querySelectorAll('tr[data-row]').forEach(tr=>tr.style.display=tr.dataset.row.toLowerCase().includes(q)?'':'none'); });
+  const jq=root.querySelector('[data-jugeq]'); if(jq) jq.onchange=()=>{ subtab.jugEq=jq.value; renderAll(); };
+  const js=root.querySelector('[data-jsel]'); if(js) js.onchange=()=>{ subtab.jornada=js.value; renderAll(); };
+  const ec=root.querySelector('[data-eqcta]'); if(ec) ec.onchange=()=>{ subtab.eqCta=ec.value; renderAll(); };
+  root.querySelectorAll('[data-act]').forEach(b=>b.onclick=e=>{ if(b.tagName==='A'){ if(b.dataset.act==='eq-cta'){ subtab.eqCta=b.dataset.id; subtab.tesoreria='estado'; } return; } e.preventDefault(); ACTS[b.dataset.act]&&ACTS[b.dataset.act](b.dataset).catch(err=>{console.error(err);toast(err.message||String(err),true);}); });
+  const fS=root.querySelector('#fSanc'); if(fS){
+    const ap=fS.querySelector('#sAplica'), sc=fS.querySelector('#sCat'), pv=fS.querySelector('#sPreview');
+    const refresh=()=>{ const a=ap.value; fS.querySelector('#sJug').style.display=a==='jugador'?'':'none'; fS.querySelector('#sDir').style.display=a==='directivo'?'':'none'; fS.querySelector('#sEq').style.display=a==='jugador'?'none':''; let first=null; [...sc.options].forEach(o=>{ const ok=o.dataset.aplica===a; o.hidden=!ok; o.disabled=!ok; if(ok&&!first) first=o; }); if(sc.selectedOptions[0]&&sc.selectedOptions[0].disabled&&first) sc.value=first.value; preview(); };
+    const preview=()=>{ const c=catItem(sc.value); if(!c){ pv.textContent=''; return; } const jid=fS.querySelector('[name=jugadorId]').value; const r=penaConReincidencia(c,ap.value==='jugador'?jid:''); pv.innerHTML=`<b>${esc(c.art)}</b> — ${esc(c.falta)}<br>Pena: <b>${c.unidad==='partidos'?r.pena+' partido(s)':c.unidad==='dias'?c.pena+' días':c.unidad==='definitiva'?'expulsión definitiva':(c.puntos?'pérdida de puntos':'sin suspensión')}</b>${c.indemniza?' + indemnización (pago de jornada)':''}${c.multa?` · multa <b>${L(c.multa)}</b> al equipo`:''}${r.vez>1?` · <b>reincidencia #${r.vez} en ${esc(liga().torneo)}</b>`:''}${c.noConmuta?' · no conmutable':''}${c.nota?'<br><span class="small">'+esc(c.nota)+'</span>':''}`; };
+    ap.onchange=refresh; sc.onchange=preview; fS.querySelector('[name=jugadorId]').onchange=preview; refresh();
+    fS.onsubmit=async e=>{ e.preventDefault(); if(!guard()) return; const v=Object.fromEntries(new FormData(fS)); const c=catItem(v.catId); if(!c) return;
+      const o={catId:v.catId,fecha:v.fecha||today(),detalle:v.detalle};
+      if(v.aplica==='jugador'){ if(!S.jugadores[v.jugadorId]) return toast('Elegí un jugador',true); o.jugadorId=v.jugadorId; }
+      else { if(!v.equipoId) return toast('Elegí el equipo',true); o.equipoId=v.equipoId; if(v.aplica==='directivo'){ if(!v.persona) return toast('Escribí el nombre del directivo',true); o.persona=v.persona; } }
+      if(v.penaAjuste){ if(c.unidad==='partidos') o.partidos=Number(v.penaAjuste); if(c.unidad==='dias') o.dias=Number(v.penaAjuste); }
+      await aplicarSancion(o); subtab.disciplina='vigentes'; toast('Sanción aplicada'+(c.multa?' y multa cargada':'')); renderAll(); };
+  }
+  const fLb=root.querySelector('#fLibro'); if(fLb) fLb.onsubmit=e=>{ e.preventDefault(); subtab.libroF=Object.fromEntries(new FormData(fLb)); renderAll(); };
+  const fCo=root.querySelector('#fCorte'); if(fCo) fCo.onsubmit=e=>{ e.preventDefault(); subtab.corteF=Object.fromEntries(new FormData(fCo)); renderAll(); };
+  const fM=root.querySelector('#fMulta'); if(fM) fM.onsubmit=async e=>{ e.preventDefault(); if(!guard()) return; const v=Object.fromEntries(new FormData(fM)); const tt=tarifas(); const n=Number(v.cant)||1; const monto=n*Number(tt[v.clave]); await cargo(v.equipoId,`${MULTAS[v.clave]}${n>1?` ×${n}`:''}${v.detalle?' — '+v.detalle:''}`,monto,{fecha:v.fecha||today(),clase:v.clave}); await log('Multa/cargo',`${eqName(v.equipoId)}: ${MULTAS[v.clave]} ${L(monto)}`); toast('Cargo registrado'); fM.reset(); renderAll(); };
+  const fL=root.querySelector('#fLiga'); if(fL) fL.onsubmit=async e=>{ e.preventDefault(); if(!guardAdmin()) return; const v=Object.fromEntries(new FormData(fL)); await Store.set('config','liga',{torneo:v.torneo,temporada:Number(v.temporada)}); await log('Config liga',v.torneo); toast('Guardado'); };
+  const fT=root.querySelector('#fTarifas'); if(fT) fT.onsubmit=async e=>{ e.preventDefault(); if(!guardAdmin()) return; const v=Object.fromEntries(new FormData(fT)); const o={}; Object.keys(TARIFAS_DEF).forEach(k=>o[k]=Number(v[k])); await Store.set('config','tarifas',o); await log('Tarifas actualizadas',JSON.stringify(o)); toast('Tarifas guardadas'); };
+  const fI=root.querySelector('#fEqImport'); if(fI) fI.onsubmit=async e=>{ e.preventDefault(); if(!guardAdmin()) return; const lines=(new FormData(fI).get('lista')||'').split('\n').map(s=>s.trim()).filter(Boolean); let n=0; for(const ln of lines){ const [nombre,delegado,telefono]=ln.split(';').map(s=>(s||'').trim()); if(!nombre) continue; if(equiposArr().some(x=>x.nombre.toLowerCase()===nombre.toLowerCase())) continue; await Store.set('equipos',Store.newId(),{nombre,delegado:delegado||'',telefono:telefono||'',estado:'activo'}); n++; } await log('Importación de equipos',n+' equipos'); toast(n+' equipos importados'); fI.reset(); renderAll(); };
+}
+const ACTS={
+  async 'eq-new'(){ if(!guard()) return; const f=openModal('Agregar equipo',eqForm({}),async v=>{ if(equiposArr().some(x=>x.nombre.toLowerCase()===v.nombre.trim().toLowerCase())) throw new Error('Ya existe un equipo con ese nombre.'); await Store.set('equipos',Store.newId(),Object.assign(eqFromForm(v,f),{estado:'activo',alta:today()})); await log('Equipo creado',v.nombre); toast('Equipo agregado'); renderAll(); }); bindLogo(f); },
+  async 'eq-edit'(d){ if(!guard()) return; const e=S.equipos[d.id]; const f=openModal('Editar equipo',eqForm(e),async v=>{ await Store.update('equipos',d.id,eqFromForm(v,f)); await log('Equipo editado',v.nombre); renderAll(); }); bindLogo(f); },
+  async 'eq-baja'(d){ if(!guardAdmin()) return; const e=S.equipos[d.id]; openModal(`Dar de baja a ${e.nombre}`,`<div class="banner">El equipo conserva su estado de cuenta (${L(saldo(d.id))}), jugadores y sanciones. Sus jugadores pasan a inactivos y pierden derechos con el equipo (Estatutos Art. 6.6).</div><label>Tipo de baja</label><select name="tipo"><option value="desafiliado">Desafiliado (pérdida de derechos, Art. 6)</option><option value="expulsado">Expulsado (Art. 17 / resolución)</option><option value="retirado">Retiro voluntario (Art. 6.1)</option></select><div class="row"><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${today()}" required></div><div style="flex:1"><label>Referencia (resolución / acta / congreso)</label><input name="ref" required></div></div><label>Motivo</label><textarea name="motivo" required></textarea>`,async v=>{ const hist=(e.historial||[]).concat([{fecha:v.fecha,evento:'Baja: '+v.tipo,motivo:v.motivo,ref:v.ref,saldo:saldo(d.id),uid:Store.uid}]); await Store.update('equipos',d.id,{estado:v.tipo,baja:{tipo:v.tipo,fecha:v.fecha,motivo:v.motivo,ref:v.ref},historial:hist}); for(const j of jugadoresArr().filter(j=>j.equipoId===d.id&&j.estado!=='inactivo')) await Store.update('jugadores',j.id,{estado:'inactivo',bajaConEquipo:v.fecha}); await log('Equipo dado de baja',`${e.nombre}: ${v.tipo} — ${v.motivo} (${v.ref})`); toast('Equipo dado de baja; historial conservado'); renderAll(); },{okText:'Dar de baja'}); },
+  async 'eq-alta'(d){ if(!guardAdmin()) return; const e=S.equipos[d.id]; openModal(`Reactivar a ${e.nombre}`,`<p class="small muted">Reingreso aprobado por Congreso o JD (Estatutos 13.6). El saldo pendiente (${L(saldo(d.id))}) se mantiene en su cuenta.</p><div class="row"><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${today()}" required></div><div style="flex:1"><label>Referencia (acta / congreso)</label><input name="ref" required></div></div><label>Observación</label><input name="motivo"><label><input type="checkbox" name="reactivarJug" style="width:auto" checked> Reactivar a sus jugadores inactivos</label>`,async v=>{ const hist=(e.historial||[]).concat([{fecha:v.fecha,evento:'Reingreso',motivo:v.motivo,ref:v.ref,saldo:saldo(d.id),uid:Store.uid}]); await Store.update('equipos',d.id,{estado:'activo',baja:null,historial:hist}); if(v.reactivarJug) for(const j of jugadoresArr().filter(j=>j.equipoId===d.id&&j.bajaConEquipo)) await Store.update('jugadores',j.id,{estado:'activo',bajaConEquipo:null}); await log('Equipo reactivado',`${e.nombre} (${v.ref})`); renderAll(); },{okText:'Reactivar'}); },
+  async 'eq-del'(d){ if(!guardAdmin()) return; const e=S.equipos[d.id]; if(movArr().some(m=>m.equipoId===d.id)||jugadoresArr().some(j=>j.equipoId===d.id)) throw new Error('Este equipo tiene historial: debe darse de baja, no eliminarse.'); openModal('Eliminar registro',`<p>¿Eliminar el registro vacío de <b>${esc(e.nombre)}</b>?</p>`,async()=>{ await Store.del('equipos',d.id); await log('Equipo eliminado (registro vacío)',e.nombre); renderAll(); },{okText:'Eliminar'}); },
+  async 'j-new'(){ if(!guard()) return; openModal('Nuevo jugador',jForm({}),async v=>{ await Store.set('jugadores',Store.newId(),{nombre:v.nombre.trim(),equipoId:v.equipoId,carnet:v.carnet,vigencia:v.vigencia,estado:v.estado,amarillas:0,amarillasTotal:0,rojasTotal:0,suspendido:false}); await log('Jugador creado',v.nombre+' ('+eqName(v.equipoId)+')'); renderAll(); }); },
+  async 'j-edit'(d){ if(!guard()) return; const j=S.jugadores[d.id]; openModal('Editar jugador',jForm(j),async v=>{ await Store.update('jugadores',d.id,{nombre:v.nombre.trim(),equipoId:v.equipoId,carnet:v.carnet,vigencia:v.vigencia,estado:v.estado}); await log('Jugador editado',v.nombre); renderAll(); }); },
+  async 'j-import'(){ if(!guard()) return;
+    const f=openModal('Importar listado de jugadores',`<div class="tabs"><button type="button" class="on" id="impFileTab">Archivo Excel / CSV</button><button type="button" id="impPasteTab">Pegar lista</button></div>
+      <div id="impFile"><label>Archivo (.xlsx, .xls, .csv) — columnas sugeridas: Nombre, Carnet, Identidad, Nacimiento, Equipo</label><input type="file" name="archivo" accept=".xlsx,.xls,.csv"><div id="impMap" style="margin-top:8px"></div><div id="impPrev" class="tbl" style="margin-top:8px;max-height:260px"></div></div>
+      <div id="impPaste" style="display:none"><label>Un jugador por línea: <code>Nombre; No. carnet; Identidad</code></label><textarea name="lista" style="min-height:160px"></textarea></div>
+      <label>Equipo destino (si el archivo no trae columna de equipo)</label>${selEquipos('equipoId','')}<label><input type="checkbox" name="omitirDup" style="width:auto" checked> Omitir jugadores que ya existen en el mismo equipo (mismo nombre o carnet)</label>`,
+      async v=>{ let rows=[];
+        if(f._rows&&f._rows.length){ const m=f._map; rows=f._rows.map(r=>({nombre:String(r[m.nombre]||'').trim(),carnet:m.carnet!=null?String(r[m.carnet]||'').trim():'',dni:m.dni!=null?String(r[m.dni]||'').trim():'',nacimiento:m.nac!=null?String(r[m.nac]||'').trim():'',equipo:m.equipo!=null?String(r[m.equipo]||'').trim():''})); }
+        else rows=(v.lista||'').split('\n').map(s=>s.trim()).filter(Boolean).map(ln=>{const [nombre,carnet,dni]=ln.split(';').map(s=>(s||'').trim());return {nombre,carnet:carnet||'',dni:dni||'',nacimiento:'',equipo:''};});
+        rows=rows.filter(r=>r.nombre); if(!rows.length) throw new Error('No hay filas para importar.');
+        const byName={}; equiposArr().forEach(e=>byName[e.nombre.toLowerCase().trim()]=e.id);
+        let n=0,dup=0,sinEq=0; const existentes=jugadoresArr();
+        for(const r of rows){ const eqId=(r.equipo&&byName[r.equipo.toLowerCase()])||v.equipoId; if(!eqId){ sinEq++; continue; }
+          if(v.omitirDup&&existentes.some(j=>j.equipoId===eqId&&(j.nombre.toLowerCase()===r.nombre.toLowerCase()||(r.carnet&&j.carnet===r.carnet)))){ dup++; continue; }
+          const id=Store.newId(); const doc={nombre:r.nombre,equipoId:eqId,carnet:r.carnet,dni:r.dni,nacimiento:r.nacimiento,vigencia:String(liga().temporada),estado:'activo',amarillas:0,amarillasTotal:0,rojasTotal:0,suspendido:false}; await Store.set('jugadores',id,doc); existentes.push(Object.assign({id},doc)); n++; }
+        await log('Importación de jugadores',`${n} importados, ${dup} duplicados omitidos, ${sinEq} sin equipo`); toast(`${n} jugadores importados${dup?`, ${dup} duplicados omitidos`:''}${sinEq?`, ${sinEq} sin equipo identificable`:''}`); renderAll(); },{okText:'Importar'});
+    f._rows=null; f._map={};
+    const tabF=f.querySelector('#impFileTab'),tabP=f.querySelector('#impPasteTab'); tabF.onclick=()=>{tabF.classList.add('on');tabP.classList.remove('on');f.querySelector('#impFile').style.display='';f.querySelector('#impPaste').style.display='none';}; tabP.onclick=()=>{tabP.classList.add('on');tabF.classList.remove('on');f.querySelector('#impFile').style.display='none';f.querySelector('#impPaste').style.display='';f._rows=null;};
+    f.querySelector('[name=archivo]').onchange=async ev=>{ const file=ev.target.files[0]; if(!file) return; let aoa=[];
+      const isCsv=/\.csv$/i.test(file.name)||file.type==='text/csv';
+      if(window.XLSX&&!isCsv){ const buf=await file.arrayBuffer(); const wb=XLSX.read(buf,{type:'array'}); const ws=wb.Sheets[wb.SheetNames[0]]; aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:''}); }
+      else if(isCsv){ const txt=await file.text(); const l0=txt.split('\n')[0]; const sep=(l0.match(/;/g)||[]).length>=(l0.match(/,/g)||[]).length?';':','; aoa=txt.split(/\r?\n/).map(l=>{const out=[];let cur='',q=false;for(const ch of l){ if(ch==='"'){q=!q;continue;} if(ch===sep&&!q){out.push(cur);cur='';} else cur+=ch; } out.push(cur); return out;}); }
+      else { toast('No se pudo cargar el lector de Excel; guardá el archivo como CSV o usá "Pegar lista".',true); return; }
+      aoa=aoa.filter(r=>r.some(c=>String(c).trim()!==''));
+      if(!aoa.length){ toast('Archivo vacío',true); return; }
+      const hdr=aoa[0].map(c=>String(c).toLowerCase()); const guess=(...keys)=>{const i=hdr.findIndex(h=>keys.some(k=>h.includes(k)));return i<0?null:i;};
+      const hasHeader=hdr.some(h=>/nombre|carnet|jugador|identidad|dni/.test(h)); const data=hasHeader?aoa.slice(1):aoa; const ncol=Math.max(...aoa.map(r=>r.length));
+      f._rows=data; f._map={nombre:hasHeader?(guess('nombre','jugador')??0):0,carnet:hasHeader?guess('carnet','carn'):(ncol>1?1:null),dni:hasHeader?guess('identidad','dni','cédula','cedula'):null,nac:hasHeader?guess('nacimiento','fecha nac','edad'):null,equipo:hasHeader?guess('equipo','club'):null};
+      const cols=Array.from({length:ncol},(_,i)=>hasHeader?(aoa[0][i]||('Col '+(i+1))):('Col '+(i+1)));
+      const sel=(k,lab)=>`<label style="display:inline-block;margin-right:10px">${lab} <select data-map="${k}" style="width:auto;display:inline-block"><option value="">—</option>${cols.map((c,i)=>`<option value="${i}" ${f._map[k]===i?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`;
+      f.querySelector('#impMap').innerHTML=`<div class="small muted">${data.length} filas detectadas${hasHeader?' (con encabezado)':''}. Confirmá qué columna es cada dato:</div>${sel('nombre','Nombre')}${sel('carnet','Carnet')}${sel('dni','Identidad')}${sel('nac','Nacimiento')}${sel('equipo','Equipo')}`;
+      f.querySelectorAll('[data-map]').forEach(sl=>sl.onchange=()=>{ f._map[sl.dataset.map]=sl.value===''?null:Number(sl.value); prev(); });
+      const prev=()=>{ const m=f._map; f.querySelector('#impPrev').innerHTML=`<table><tr><th>#</th><th>Nombre</th><th>Carnet</th><th>Identidad</th><th>Equipo</th></tr>${data.slice(0,8).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r[m.nombre])}</td><td>${esc(m.carnet!=null?r[m.carnet]:'')}</td><td>${esc(m.dni!=null?r[m.dni]:'')}</td><td>${esc(m.equipo!=null?r[m.equipo]:'(equipo destino)')}</td></tr>`).join('')}${data.length>8?`<tr><td colspan=5 class="muted">… y ${data.length-8} más</td></tr>`:''}</table>`; }; prev(); }; },
+  async 'acta-new'(){ if(!guard()) return; openModal('Acta / notificación',actaForm({}),async v=>{ await Store.set('actas',Store.newId(),{fecha:v.fecha,tipo:v.tipo,asunto:v.asunto,equipoId:v.equipoId||'',destino:v.destino||'',texto:v.texto,uid:Store.uid}); await log('Acta/notificación',v.tipo+': '+v.asunto); renderAll(); }); },
+  async 'acta-edit'(d){ if(!guard()) return; openModal('Editar acta',actaForm(S.actas[d.id]),async v=>{ await Store.update('actas',d.id,{fecha:v.fecha,tipo:v.tipo,asunto:v.asunto,equipoId:v.equipoId||'',destino:v.destino||'',texto:v.texto}); renderAll(); }); },
+  async 'p-new'(){ if(!guard()) return; openModal('Nuevo partido',pForm({}),async v=>{ await Store.set('partidos',Store.newId(),{jornada:Number(v.jornada),fecha:v.fecha,cancha:Number(v.cancha),hora:v.hora,localId:v.localId,visitaId:v.visitaId,tipo:v.tipo,estado:'programado'}); renderAll(); }); },
+  async 'p-edit'(d){ if(!guard()) return; openModal('Editar partido',pForm(S.partidos[d.id]),async v=>{ await Store.update('partidos',d.id,{jornada:Number(v.jornada),fecha:v.fecha,cancha:Number(v.cancha),hora:v.hora,localId:v.localId,visitaId:v.visitaId,tipo:v.tipo}); renderAll(); }); },
+  async 'p-acta'(d){ if(!guard()) return; const p=S.partidos[d.id]; const jl=jugadoresArr().filter(j=>j.equipoId===p.localId&&j.estado!=='inactivo').sort((a,b)=>a.nombre.localeCompare(b.nombre)), jv=jugadoresArr().filter(j=>j.equipoId===p.visitaId&&j.estado!=='inactivo').sort((a,b)=>a.nombre.localeCompare(b.nombre));
+    const sl=saldoAl(p.localId,p.fecha||today()), sv=saldoAl(p.visitaId,p.fecha||today());
+    const catJ=catalogo().filter(c=>c.aplica==='jugador'&&c.id!=='amarillas');
+    const lista=(js,side)=>js.map(j=>`<tr><td>${esc(j.nombre)}${j.suspendido?' <span class="pill bad">susp.</span>':''}${(j.amarillas||0)>0?' '+'🟨'.repeat(j.amarillas):''}</td><td><input type="checkbox" name="am_${j.id}" style="width:auto"> amarilla</td><td style="white-space:nowrap"><input type="checkbox" name="rj_${j.id}" style="width:auto"> roja <select name="rjc_${j.id}" style="width:260px;display:inline-block">${catJ.map(c=>`<option value="${c.id}" ${c.id==='21.11.a'?'selected':''}>${esc(c.art)} ${esc(c.falta)} (${c.unidad==='partidos'?c.pena+' j':c.unidad})</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan=3 class="muted">Sin jugadores registrados</td></tr>';
+    openModal(`Acta arbitral — J${p.jornada} ${fdate(p.fecha)}`,`${(sl<0||sv<0)?`<div class="banner">Atención: ${sl<0?eqName(p.localId)+' ':''}${sl<0&&sv<0?'y ':''}${sv<0?eqName(p.visitaId)+' ':''}en mora a la fecha del partido (Art. 31.2). Se registra igual; la JD decide.</div>`:''}
+      <div class="row inline"><label><b>${esc(eqName(p.localId))}</b></label><input name="golesL" type="number" min="0" value="0" style="width:70px" required><span>—</span><input name="golesV" type="number" min="0" value="0" style="width:70px" required><label><b>${esc(eqName(p.visitaId))}</b></label></div>
+      <label>Árbitro</label><input name="arbitro"><h3>${esc(eqName(p.localId))}</h3><div class="tbl"><table>${lista(jl,'L')}</table></div><h3>${esc(eqName(p.visitaId))}</h3><div class="tbl"><table>${lista(jv,'V')}</table></div><label>Observaciones / incidencias</label><textarea name="obs"></textarea>
+      <p class="small muted">Al guardar: cargo de ${esc(TIPOS_PARTIDO[p.tipo]||'jornada')} (${L(tarifas()[p.tipo||'jornada'])}) + ambulancia (${L(tarifas().ambulancia)}) a cada equipo; las amarillas se acumulan y cada roja entra a Disciplina con la pena del catálogo, pendiente de ratificación.</p>`,
+      async v=>{ const am=[],rj=[]; Object.keys(v).forEach(k=>{ if(k.startsWith('am_')) am.push(k.slice(3)); if(k.startsWith('rj_')) rj.push({jugadorId:k.slice(3),catId:v['rjc_'+k.slice(3)]||'21.11.a'}); }); await marcarJugado(d.id,{golesL:v.golesL,golesV:v.golesV,amarillas:am,rojas:rj,obs:v.obs,arbitro:v.arbitro}); toast('Acta registrada; cargos y sanciones generados'); renderAll(); },{okText:'Registrar acta'}); },
+  async 'p-ver'(d){ const p=S.partidos[d.id]; const a=p.acta||{}; openModal(`Acta — J${p.jornada} ${fdate(p.fecha)}`,`<p><b>${esc(eqName(p.localId))} ${p.golesL} – ${p.golesV} ${esc(eqName(p.visitaId))}</b></p><p class="small">Árbitro: ${esc(a.arbitro||'—')}</p><p>Amarillas: ${(a.amarillas||[]).map(j=>`<span class="chip y">${esc(jName(j))}</span>`).join(' ')||'—'}</p><p>Rojas: ${(a.rojas||[]).map(r=>`<span class="chip r">${esc(jName(r.jugadorId))} (${r.partidos})</span>`).join(' ')||'—'}</p><p class="small">${esc(a.obs||'')}</p>${Store.isAdmin?`<button type="button" class="bad sm" id="pRev">Revertir acta (solo resultado y estado)</button>`:''}`,null);
+    const r=document.getElementById('pRev'); if(r) r.onclick=async()=>{ await Store.update('partidos',d.id,{estado:'programado',golesL:null,golesV:null,acta:null}); await log('Acta revertida',`J${p.jornada} ${eqName(p.localId)} vs ${eqName(p.visitaId)} (cargos y sanciones se mantienen; ajustar manualmente)`); closeModal(); toast('Acta revertida. Los cargos y sanciones generados deben revisarse manualmente.'); renderAll(); }; },
+  async 'fixture'(){ if(!guardAdmin()) return; const eqs=equiposArr().filter(isActivo); if(eqs.length<4) throw new Error('Se necesitan al menos 4 equipos activos.');
+    openModal('Generar fixture todos contra todos',`<p class="small">${eqs.length} equipos activos → ${eqs.length%2?eqs.length:eqs.length-1} jornadas de ${Math.floor(eqs.length/2)} partidos. Se asignan 6 canchas × 2 horarios (1:30 y 3:30) alternando horarios por equipo.</p><label>Fecha de la primera jornada (sábado)</label><input name="inicio" type="date" value="${liga().temporada}-02-06" required><label>Sábados sin juego (uno por línea, AAAA-MM-DD)</label><textarea name="skip">${Object.keys(FERIADOS_2027).join('\n')}</textarea><label>Canchas disponibles</label><input name="canchas" type="number" min="1" value="6"><label>Horarios (separados por coma)</label><input name="horas" value="1:30 p.m., 3:30 p.m."><label>Jornada inicial (número)</label><input name="j0" type="number" value="1">`,
+      async v=>{ const skip=new Set(v.skip.split('\n').map(s=>s.trim()).filter(Boolean)); const horas=v.horas.split(',').map(s=>s.trim()).filter(Boolean); const nc=Number(v.canchas)||6;
+        let ids=eqs.map(e=>e.id); if(ids.length%2) ids.push('BYE'); const n=ids.length; const rounds=[]; const arr=ids.slice();
+        for(let r=0;r<n-1;r++){ const ms=[]; for(let i=0;i<n/2;i++){ const a=arr[i],b=arr[n-1-i]; if(a!=='BYE'&&b!=='BYE') ms.push((r+i)%2?[b,a]:[a,b]); } rounds.push(ms); arr.splice(1,0,arr.pop()); }
+        let d=new Date(v.inicio+'T12:00:00'); const lastHora={}; let j=Number(v.j0)||1; let count=0;
+        for(const ms of rounds){ let iso; while(true){ iso=d.toISOString().slice(0,10); if(!skip.has(iso)) break; d.setDate(d.getDate()+7); }
+          // asignar cancha/hora equilibrando horarios
+          const slots=[]; for(const h of horas) for(let c=1;c<=nc;c++) slots.push({c,h});
+          const used=new Set(); const order=ms.slice();
+          for(const [a,b] of order){ let best=null; for(let k=0;k<slots.length;k++){ if(used.has(k)) continue; const s=slots[k]; const score=(lastHora[a]===s.h?1:0)+(lastHora[b]===s.h?1:0); if(!best||score<best.score) best={k,score}; if(score===0) break; } if(!best) break; used.add(best.k); const s=slots[best.k]; lastHora[a]=s.h; lastHora[b]=s.h;
+            await Store.set('partidos',Store.newId(),{jornada:j,fecha:iso,cancha:s.c,hora:s.h,localId:a,visitaId:b,tipo:'jornada',estado:'programado'}); count++; }
+          j++; d.setDate(d.getDate()+7); }
+        await log('Fixture generado',`${count} partidos, ${rounds.length} jornadas desde ${v.inicio}`); toast(`${count} partidos programados`); subtab.jornada=''; renderAll(); },{okText:'Generar'}); },
+  async 'fixture-del'(){ if(!guardAdmin()) return; openModal('Borrar partidos no jugados','<p>Se eliminarán todos los partidos en estado "programado". Los jugados se conservan.</p>',async()=>{ let n=0; for(const p of partidosArr()) if(p.estado!=='jugado'){ await Store.del('partidos',p.id); n++; } await log('Partidos borrados',n+' programados'); toast(n+' partidos eliminados'); renderAll(); },{okText:'Borrar'}); },
+  async 's-hab'(d){ if(!guard()) return; openModal('Habilitar jugador',`<p>Se cargará la habilitación por tarjetas amarillas (${L(tarifas().amarillas)}) al equipo <b>${esc(eqName(S.sanciones[d.id].equipoId))}</b> y el jugador <b>${esc(jName(S.sanciones[d.id].jugadorId))}</b> quedará habilitado para el próximo juego.</p>`,async()=>{ await habilitar(d.id); toast('Jugador habilitado'); renderAll(); },{okText:'Habilitar y cargar'}); },
+  async 's-conm'(d){ if(!guard()) return; const s=S.sanciones[d.id]; const why=conmutaCheck(s); if(why) throw new Error(why); const rest=(Number(s.partidos)||1)-(Number(s.cumplidos)||0); openModal('Conmutar sanción',`<p><b>${esc(jName(s.jugadorId))}</b> — ${rest} partido(s) pendiente(s) × ${L(tarifas().conmuta)} = <b>${L(rest*tarifas().conmuta)}</b> a cargo de ${esc(eqName(s.equipoId))}.</p><p class="small muted">Conmutación única por año para el sancionado.</p>`,async()=>{ await conmutar(d.id); toast('Sanción conmutada'); renderAll(); },{okText:'Conmutar y cargar'}); },
+  async 's-edit'(d){ if(!guard()) return; const s=S.sanciones[d.id]; const catJ=catalogo().filter(c=>c.aplica===(s.aplica||'jugador')); openModal('Dictamen de la Comisión de Disciplina',`<p class="small muted">La Comisión ratifica o recalifica la falta. Al cambiar la falta se recalculan pena, reincidencia y multa.</p><label>Falta (catálogo)</label><select name="catId">${catJ.map(c=>`<option value="${c.id}" ${c.id===s.catId?'selected':''}>${esc(c.art)} — ${esc(c.falta)}</option>`).join('')}</select><label>${s.unidad==='dias'?'Días':'Partidos'} de suspensión (ajuste final)</label><input name="pena" type="number" min="0" value="${s.unidad==='dias'?(s.dias||0):(s.partidos||1)}"><label><input type="checkbox" name="noConmuta" style="width:auto" ${s.noConmuta||s.agresionArbitro?'checked':''}> No conmutable (agresión al árbitro)</label><label>Resolución / observaciones</label><textarea name="resolucion">${esc(s.resolucion||'')}</textarea>`,async v=>{ const c=catItem(v.catId)||{}; const patch={catId:v.catId,art:c.art||s.art,motivo:`${c.art||''} — ${c.falta||s.motivo}`,noConmuta:!!v.noConmuta,agresionArbitro:!!v.noConmuta,resolucion:v.resolucion,pendienteDictamen:false,dictamenUid:Store.uid,dictamenTs:new Date().toISOString()}; if(s.unidad==='dias'){ patch.dias=Number(v.pena)||0; patch.fechaFin=addDays(s.fecha||today(),patch.dias); } else patch.partidos=Number(v.pena)||1; if(Number(c.multa)>0&&c.id!==s.catId) await cargo(s.equipoId,`Multa ${c.art} — ${c.falta}`,c.multa,{origen:'auto',sancionId:d.id,clase:'multaCP'}); await Store.update('sanciones',d.id,patch); await log('Dictamen disciplina',`${s.jugadorId?jName(s.jugadorId):s.persona}: ${v.pena} ${s.unidad==='dias'?'días':'partidos'} — ${patch.motivo}`); renderAll(); }); },
+  async 's-anular'(d){ if(!guardAdmin()) return; const s=S.sanciones[d.id]; openModal('Anular sanción',`<label>Motivo de la anulación (resolución JD / Comisión Permanente)</label><input name="motivo" required>`,async v=>{ await Store.update('sanciones',d.id,{estado:'anulada',anuladaMotivo:v.motivo,anuladaUid:Store.uid}); if(s.jugadorId) await recalcSuspendido(s.jugadorId); await log('Sanción anulada',`${s.jugadorId?jName(s.jugadorId):(s.persona||eqName(s.equipoId))}: ${v.motivo}`); renderAll(); }); },
+  async 'dep-new'(d){ if(!guard()) return; openModal('Registrar pago / depósito',`<label>Equipo</label>${selEquipos('equipoId',d.eq,'required')}<div class="row"><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${today()}" required></div><div style="flex:1"><label>Monto (L)</label><input name="monto" type="number" step="0.01" min="0.01" required></div></div><div class="row"><div style="flex:1"><label>Banco / medio</label><select name="banco"><option>Atlántida</option><option>BAC</option><option>Ficohsa</option><option>Occidente</option><option>Banpaís</option><option>Davivienda</option><option>Efectivo a Tesorería</option><option>Otro</option></select></div><div style="flex:1"><label>Referencia / No. de depósito o ACH</label><input name="ref" required></div></div><label>Concepto</label><input name="concepto" value="Pago de cuotas y jornadas"><label>Recibido por</label><input name="recibidoPor" placeholder="Nombre del tesorero(a)"><p class="small muted">Se emite recibo de pago con número correlativo.</p>`,async v=>{ const n=await correlativo('recibos'); const rec=`R-${liga().temporada}-${padN(n,4)}`; const id=await abono(v.equipoId,'deposito',`${v.concepto||'Pago'} — ${v.banco}`,v.monto,{fecha:v.fecha,ref:v.ref,banco:v.banco,recibo:rec,recibidoPor:v.recibidoPor||''}); await log('Pago recibido',`${rec} ${eqName(v.equipoId)} ${L(v.monto)} ${v.banco} ref ${v.ref}`); subtab.eqCta=v.equipoId; toast(`Pago registrado · recibo ${rec}`); renderAll(); setTimeout(()=>ACTS.recibo({id}),150); },{okText:'Registrar y emitir recibo'}); },
+  async 'recibo'(d){ const m=S.movimientos[d.id]; if(!m) return; const html=reciboHTML(m); const txt=`${m.tipo==='nc'?'NOTA DE CRÉDITO':'RECIBO DE PAGO'} No. ${m.recibo||'—'}\n${liga().nombre}\nFecha: ${fdate(m.fecha)}\nRecibimos de: ${eqName(m.equipoId)}\nLa cantidad de: ${L(m.monto)} (${numeroALetras(Number(m.monto))})\nPor concepto de: ${m.concepto}\nMedio: ${m.banco||'—'} · Ref.: ${m.ref||'—'}\nSaldo después del pago: ${L(saldoAl(m.equipoId,m.fecha))}`;
+    openModal(`${m.tipo==='nc'?'Nota de crédito':'Recibo'} ${m.recibo||''}`,`<iframe id="recFrame" style="width:100%;height:440px;border:0;background:#fff;border-radius:8px"></iframe><div class="row" style="margin-top:8px"><button type="button" class="sec" id="recCopy">Copiar texto</button><button type="button" id="recDl">Descargar recibo (HTML para imprimir)</button>${!m.recibo&&Store.canWrite?`<button type="button" class="warn" id="recNum">Asignar número</button>`:''}</div>`,null);
+    const fr=document.getElementById('recFrame'); fr.srcdoc=html; document.getElementById('recCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); toast('Copiado'); }catch(e){ toast('No se pudo copiar',true); } }; document.getElementById('recDl').onclick=()=>descargar(`${m.recibo||'recibo'}_${eqName(m.equipoId).replace(/\s+/g,'_')}.html`,html,'text/html'); const rn=document.getElementById('recNum'); if(rn) rn.onclick=async()=>{ const n=await correlativo('recibos'); const rec=`R-${liga().temporada}-${padN(n,4)}`; await Store.update('movimientos',d.id,{recibo:rec}); await log('Recibo emitido',`${rec} ${eqName(m.equipoId)} ${L(m.monto)}`); closeModal(); renderAll(); setTimeout(()=>ACTS.recibo({id:d.id}),100); }; },
+  async 'egreso-doc'(d){ const g=S.gastos[d.id]; if(!g) return; const html=egresoHTML(g); openModal(`Comprobante de egreso ${g.numero||''}`,`<iframe id="egFrame" style="width:100%;height:420px;border:0;background:#fff;border-radius:8px"></iframe><div class="row" style="margin-top:8px"><button type="button" id="egDl">Descargar comprobante (HTML)</button></div>`,null); document.getElementById('egFrame').srcdoc=html; document.getElementById('egDl').onclick=()=>descargar(`${g.numero||'egreso'}.html`,html,'text/html'); },
+  async 'dl-cta'(d){ const eq=d.eq; let s=0; const lg=liga(); const rows=movArr().filter(m=>m.equipoId===eq).map(m=>{const c=m.tipo==='cargo'?Number(m.monto):0,a=m.tipo!=='cargo'?Number(m.monto):0;s+=a-c;return `<tr><td>${fdate(m.fecha)}</td><td>${esc(m.recibo||'')}</td><td>${esc(m.concepto)}${m.ref?' ('+esc(m.ref)+')':''}</td><td style="text-align:right">${c?L(c):''}</td><td style="text-align:right">${a?L(a):''}</td><td style="text-align:right">${L(s)}</td></tr>`;}).join('');
+    const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Estado de cuenta ${esc(eqName(eq))}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:24px}h1{font-size:16px;color:#0a5a2a;margin:0}table{border-collapse:collapse;width:100%;font-size:12px;margin-top:12px}th{background:#0a5a2a;color:#fff;text-align:left;padding:6px}td{padding:5px 6px;border-bottom:1px solid #ddd}.t{font-size:18px;font-weight:800}</style></head><body><div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #d4a017;padding-bottom:8px">${LOGO?`<img src="${LOGO}" style="height:64px">`:''}<div><h1>${esc(lg.nombre)}</h1><div>Estado de cuenta — <b>${esc(eqName(eq))}</b> · al ${fdate(today())}</div></div></div><table><tr><th>Fecha</th><th>No.</th><th>Concepto</th><th>Cargo</th><th>Abono</th><th>Saldo</th></tr>${rows}</table><p class="t">Saldo: ${L(s)} — ${s<0?'EN MORA':'AL DÍA'}</p><p style="font-size:11px;color:#666">Generado por LMSFV Gestión · ${new Date().toLocaleString('es-HN')}</p></body></html>`;
+    await descargar(`Estado_de_cuenta_${eqName(eq).replace(/\s+/g,'_')}.html`,html,'text/html'); },
+  async 'res-toggle'(){ subtab.resSaldos=subtab.resSaldos===false?true:false; renderAll(); },
+  async 'res-eq'(d){ subtab.eqCta=d.id; renderAll(); },
+  async 'q-prev'(){ const f=Object.assign({},subtab.libroF||{}); const [q0]=f.desde?[f.desde]:quincenaActual(); const d=new Date(q0+'T12:00:00'); let y=d.getFullYear(),m=d.getMonth()+1,day=d.getDate(); if(day>15){ subtab.libroF=Object.assign(f,{desde:`${y}-${padN(m,2)}-01`,hasta:`${y}-${padN(m,2)}-15`}); } else { m--; if(m<1){m=12;y--;} const last=new Date(y,m,0).getDate(); subtab.libroF=Object.assign(f,{desde:`${y}-${padN(m,2)}-16`,hasta:`${y}-${padN(m,2)}-${padN(last,2)}`}); } renderAll(); },
+  async 'q-act'(){ const [a,b]=quincenaActual(); subtab.libroF=Object.assign({},subtab.libroF||{},{desde:a,hasta:b}); renderAll(); },
+  async 'dl-libro'(){ const [q0,q1]=quincenaActual(); const f=Object.assign({desde:q0,hasta:q1,eq:'',tipo:''},subtab.libroF||{}); const ms=movArr().filter(m=>(m.fecha||'')>=f.desde&&(m.fecha||'')<=f.hasta&&(!f.eq||m.equipoId===f.eq)&&(!f.tipo||m.tipo===f.tipo)); const gs=gastosArr().filter(g=>g.fecha>=f.desde&&g.fecha<=f.hasta&&!f.eq&&(!f.tipo||f.tipo==='gasto'));
+    const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; const rows=[['Fecha','No.','Cuenta','Concepto','Tipo','Cargo/Egreso','Abono','Banco','Referencia']];
+    ms.forEach(m=>rows.push([m.fecha,m.recibo||'',eqName(m.equipoId),m.concepto,m.tipo,m.tipo==='cargo'?m.monto:'',m.tipo!=='cargo'?m.monto:'',m.banco||'',m.ref||''])); gs.forEach(g=>rows.push([g.fecha,g.numero||'',g.beneficiario,g.concepto,'egreso',g.monto,'',g.soporte||'',g.documento||'']));
+    rows.sort((a,b)=>a===rows[0]?-1:String(a[0]).localeCompare(String(b[0]))); await descargar(`Libro_diario_${f.desde}_${f.hasta}.csv`,'\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n'),'text/csv'); },
+  async 'dl-corte'(){ const el=document.getElementById('corteDoc'); if(!el) return; const lg=liga(); const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Corte de caja</title><style>body{font-family:Arial,sans-serif;color:#111;padding:24px}h1{font-size:16px;color:#0a5a2a;margin:0}h3{font-size:14px;margin:14px 0 6px}table{border-collapse:collapse;width:100%;font-size:12px}td{padding:5px 6px;border-bottom:1px solid #ddd}td.num{text-align:right}.card{border:1px solid #ccc;border-radius:8px;padding:10px;margin:6px 0}.kpi span{font-size:11px;color:#666;text-transform:uppercase}.kpi b{display:block;font-size:18px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g4{grid-template-columns:repeat(4,1fr)}.noprint,button{display:none}.tbl{margin:4px 0}</style></head><body><div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #d4a017;padding-bottom:8px">${LOGO?`<img src="${LOGO}" style="height:64px">`:''}<div><h1>${esc(lg.nombre)}</h1><div>Tesorería · ${esc(lg.torneo)}</div></div></div>${el.innerHTML}<p style="font-size:11px;color:#666">Generado por LMSFV Gestión · ${new Date().toLocaleString('es-HN')}</p></body></html>`; await descargar(`Corte_de_caja.html`,html,'text/html'); },
+  async 'saldo-ini'(){ if(!guardAdmin()) return; openModal('Saldos iniciales de temporada',`<p class="small">Pegá una línea por equipo: <code>Nombre del equipo; saldo</code>. Saldo negativo = debe a la Liga; positivo = a favor. Se registra como "Saldo inicial" con fecha indicada.</p><label>Fecha</label><input name="fecha" type="date" value="${liga().temporada}-01-01"><textarea name="lista" style="min-height:200px" placeholder="Independiente; 948&#10;Bayer FC; 4490&#10;C.D. City; 10"></textarea>`,async v=>{ const byName={}; equiposArr().forEach(e=>byName[e.nombre.toLowerCase().trim()]=e.id); let n=0,bad=[]; for(const ln of v.lista.split('\n').map(x=>x.trim()).filter(Boolean)){ const [nom,val]=ln.split(';').map(x=>(x||'').trim()); const id=byName[(nom||'').toLowerCase()]; const monto=Number(String(val).replace(/[^0-9.\-]/g,'')); if(!id||isNaN(monto)){ bad.push(ln); continue; } if(movArr().some(m=>m.equipoId===id&&m.clase==='saldoInicial')) continue; if(monto<0) await cargo(id,'Saldo inicial (arrastre de temporada anterior)',-monto,{fecha:v.fecha,clase:'saldoInicial',origen:'manual'}); else if(monto>0) await abono(id,'nc','Saldo inicial a favor (arrastre de temporada anterior)',monto,{fecha:v.fecha,clase:'saldoInicial',aprobadoPor:'Cierre de temporada'}); n++; } await log('Saldos iniciales',`${n} equipos`); toast(`${n} saldos cargados${bad.length?'; no reconocidos: '+bad.join(' | '):''}`); renderAll(); },{okText:'Cargar'}); },
+  async 'cargo-new'(d){ if(!guard()) return; openModal('Cargo manual',`<label>Equipo</label>${selEquipos('equipoId',d.eq,'required')}<div class="row"><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${today()}" required></div><div style="flex:1"><label>Monto (L)</label><input name="monto" type="number" step="0.01" min="0.01" required></div></div><label>Concepto</label><input name="concepto" required>`,async v=>{ await cargo(v.equipoId,v.concepto,v.monto,{fecha:v.fecha,clase:'otros'}); await log('Cargo manual',`${eqName(v.equipoId)} ${v.concepto} ${L(v.monto)}`); subtab.eqCta=v.equipoId; renderAll(); }); },
+  async 'nc-new'(d){ if(!guardAdmin()) return; openModal('Nota de crédito — requiere aprobación de la Junta Directiva',`<div class="banner">Una N/C reconoce un gasto que el equipo cubrió en nombre de la Liga. Solo existe desde que la JD la aprueba (Resolución 02-2026, Considerando 2).</div><label>Equipo</label>${selEquipos('equipoId',d.eq,'required')}<div class="row"><div style="flex:1"><label>Fecha de aprobación</label><input name="fecha" type="date" value="${today()}" required></div><div style="flex:1"><label>Monto (L)</label><input name="monto" type="number" step="0.01" min="0.01" required></div></div><label>Concepto / gasto reconocido</label><input name="concepto" required><label>Acta o sesión de JD que aprueba</label><input name="aprobadoPor" required placeholder="Ej.: Acta JD 2-nov-2026, punto QUINTO"><label>Soporte (factura CAI, recibo, transferencia)</label><input name="soporte" required>`,async v=>{ const n=await correlativo('nc'); const rec=`NC-${liga().temporada}-${padN(n,4)}`; await abono(v.equipoId,'nc',v.concepto,v.monto,{fecha:v.fecha,aprobadoPor:v.aprobadoPor,ref:v.soporte,recibo:rec}); await log('Nota de crédito aprobada',`${eqName(v.equipoId)} ${L(v.monto)} — ${v.concepto} (${v.aprobadoPor})`); subtab.eqCta=v.equipoId; renderAll(); },{okText:'Registrar N/C'}); },
+  async 'mov-del'(d){ if(!guardAdmin()) return; const m=S.movimientos[d.id]; openModal('Eliminar movimiento',`<p>¿Eliminar "${esc(m.concepto)}" por ${L(m.monto)} de ${esc(eqName(m.equipoId))}? Quedará en bitácora.</p>`,async()=>{ await Store.del('movimientos',d.id); await log('Movimiento eliminado',`${eqName(m.equipoId)} ${m.tipo} ${m.concepto} ${L(m.monto)}`); renderAll(); },{okText:'Eliminar'}); },
+  async 'copy-cta'(d){ const eq=d.eq; let s=0; const lines=[`ESTADO DE CUENTA — ${eqName(eq)} — al ${fdate(today())}`,'Fecha | Concepto | Cargo | Abono | Saldo']; movArr().filter(m=>m.equipoId===eq).forEach(m=>{const c=m.tipo==='cargo'?Number(m.monto):0,a=m.tipo!=='cargo'?Number(m.monto):0;s+=a-c;lines.push(`${fdate(m.fecha)} | ${m.concepto} | ${c?c.toFixed(2):''} | ${a?a.toFixed(2):''} | ${s.toFixed(2)}`);}); lines.push(`SALDO: ${L(s)} — ${s<0?'EN MORA':'AL DÍA'}`); try{ await navigator.clipboard.writeText(lines.join('\n')); toast('Estado de cuenta copiado'); }catch(e){ openModal('Estado de cuenta',`<div class="pre">${esc(lines.join('\n'))}</div>`,null); } },
+  async 'gasto-new'(){ if(!guard()) return; openModal('Registrar egreso de la Liga',`<div class="row"><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${today()}" required></div><div style="flex:1"><label>Monto (L)</label><input name="monto" type="number" step="0.01" min="0.01" required></div></div><label>Rubro</label><select name="rubro">${RUBROS.map(r=>`<option>${r}</option>`).join('')}</select><label>Concepto</label><input name="concepto" required><label>Beneficiario</label><input name="beneficiario" required><div class="row"><div style="flex:1"><label>Tipo de soporte</label><select name="soporte" required><option>Factura</option><option>Recibo</option><option>Transferencia</option><option>Cheque</option><option>Planilla de árbitros</option></select></div><div style="flex:1"><label>No. de documento</label><input name="documento" required></div></div><div class="row"><div style="flex:1"><label>No. de cheque (si aplica)</label><input name="cheque"></div><div style="flex:1"><label><input type="checkbox" name="cai" style="width:auto"> Factura con CAI</label></div></div><label>Autorizado por</label><input name="autorizo" placeholder="Presidente / acuerdo de JD">`,async v=>{ const n=await correlativo('egresos'); const num=`E-${liga().temporada}-${padN(n,4)}`; const id=Store.newId(); await Store.set('gastos',id,{numero:num,fecha:v.fecha,monto:Number(v.monto),rubro:v.rubro,concepto:v.concepto,beneficiario:v.beneficiario,soporte:v.soporte,documento:v.documento,cheque:v.cheque||'',cai:!!v.cai,autorizo:v.autorizo||'',uid:Store.uid,ts:new Date().toISOString()}); await log('Egreso',`${num} ${v.concepto} ${L(v.monto)} a ${v.beneficiario} (${v.soporte} ${v.documento})`); renderAll(); setTimeout(()=>ACTS['egreso-doc']({id}),150); },{okText:'Registrar y emitir comprobante'}); },
+  async 'gasto-del'(d){ if(!guardAdmin()) return; const g=S.gastos[d.id]; openModal('Eliminar gasto',`<p>¿Eliminar "${esc(g.concepto)}" por ${L(g.monto)}?</p>`,async()=>{ await Store.del('gastos',d.id); await log('Gasto eliminado',`${g.concepto} ${L(g.monto)}`); renderAll(); },{okText:'Eliminar'}); },
+  async 'gen-mes'(){ if(!guard()) return; const mes=Number($('#mesSel').value); const y=liga().temporada; const key=`MENSUALIDAD ${MESES[mes].toUpperCase()} ${y}`; const tt=tarifas(); let n=0; for(const e of equiposArr()){ if(!isActivo(e)) continue; if(movArr().some(m=>m.equipoId===e.id&&m.concepto===key)) continue; await cargo(e.id,key,tt.mensualidad,{origen:'auto',clase:'mensualidad',fecha:`${y}-${String(mes).padStart(2,'0')}-01`}); n++; } await log('Mensualidad generada',`${key}: ${n} equipos`); toast(`${key}: ${n} cargos generados`); renderAll(); },
+  async 'gen-anual'(){ if(!guard()) return; const y=liga().temporada; const key=`CUOTA ANUAL DE PARTICIPACIÓN ${y}`; const tt=tarifas(); let n=0; for(const e of equiposArr()){ if(!isActivo(e)) continue; if(movArr().some(m=>m.equipoId===e.id&&m.concepto===key)) continue; await cargo(e.id,key,tt.cuotaAnual,{origen:'auto',clase:'cuotaAnual',fecha:`${y}-01-15`}); n++; } await log('Cuota anual generada',`${n} equipos`); toast(`${n} cargos generados`); renderAll(); },
+  async 'reset-amarillas'(){ if(!guardAdmin()) return; openModal('Reiniciar amarillas','<p>Se pone en cero el acumulado del ciclo de amarillas de todos los jugadores (nuevo torneo). El total de temporada se conserva.</p>',async()=>{ for(const j of jugadoresArr()) if(j.amarillas) await Store.update('jugadores',j.id,{amarillas:0}); await log('Reinicio de amarillas','nuevo torneo'); renderAll(); },{okText:'Reiniciar'}); },
+  async 'wipe'(){ openModal('Borrar datos locales','<p>Se borran todos los datos guardados en este navegador.</p>',async()=>{ try{ localStorage.removeItem('lmsfv_db'); }catch(e){} COLS.forEach(c=>S[c]={}); renderAll(); },{okText:'Borrar'}); }
+};
+function eqForm(e){ return `<div class="row" style="align-items:flex-start"><div style="flex:1"><label>Nombre del equipo</label><input name="nombre" value="${esc(e.nombre||'')}" required><label>Nombre corto (tablas)</label><input name="corto" value="${esc(e.corto||'')}" maxlength="14"></div><div style="width:120px;text-align:center"><label>Escudo / logo</label><img id="eqLogoPrev" src="${e.logo||''}" style="width:84px;height:84px;object-fit:contain;border-radius:50%;background:#fff;display:${e.logo?'block':'none'};margin:0 auto 4px"><input type="file" name="logoFile" accept="image/*" style="font-size:11px"></div></div>
+<div class="row"><div style="flex:1"><label>Presidente del equipo</label><input name="presidente" value="${esc(e.presidente||'')}"></div><div style="flex:1"><label>Delegado propietario (responsable)</label><input name="delegado" value="${esc(e.delegado||'')}"></div></div>
+<div class="row"><div style="flex:1"><label>Delegado suplente</label><input name="suplente" value="${esc(e.suplente||'')}"></div><div style="flex:1"><label>Teléfono / WhatsApp</label><input name="telefono" value="${esc(e.telefono||'')}"></div></div>
+<div class="row"><div style="flex:1"><label>Correo electrónico</label><input name="correo" type="email" value="${esc(e.correo||'')}"></div><div style="flex:1"><label>Año de ingreso a la Liga</label><input name="fundacion" value="${esc(e.fundacion||'')}"></div></div>
+<div class="row"><div style="flex:1"><label>Sede / colonia</label><input name="sede" value="${esc(e.sede||'')}"></div><div style="flex:1"><label>Uniforme 1 (colores)</label><input name="color" value="${esc(e.color||'')}"></div><div style="flex:1"><label>Uniforme 2 (colores)</label><input name="color2" value="${esc(e.color2||'')}"></div></div>
+<label>Observaciones</label><input name="obs" value="${esc(e.obs||'')}">${e.estado&&e.estado!=='activo'?`<p class="small muted">Estado actual: <b>${esc(e.estado)}</b>. El estado se cambia con "Dar de baja" / "Reactivar".</p>`:''}`; }
+function eqFromForm(v,f,prev){ const o={nombre:v.nombre.trim(),corto:v.corto||'',presidente:v.presidente||'',delegado:v.delegado||'',suplente:v.suplente||'',telefono:v.telefono||'',correo:v.correo||'',fundacion:v.fundacion||'',sede:v.sede||'',color:v.color||'',color2:v.color2||'',obs:v.obs||''}; if(f&&f._logo) o.logo=f._logo; return o; }
+function bindLogo(f){ const inp=f.querySelector('[name=logoFile]'); if(!inp) return; inp.onchange=()=>{ const file=inp.files[0]; if(!file) return; const img=new Image(); const url=URL.createObjectURL(file); img.onload=()=>{ const c=document.createElement('canvas'); const m=128; const r=Math.min(m/img.width,m/img.height,1); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r); c.getContext('2d').drawImage(img,0,0,c.width,c.height); f._logo=c.toDataURL('image/png'); const pv=f.querySelector('#eqLogoPrev'); pv.src=f._logo; pv.style.display='block'; URL.revokeObjectURL(url); }; img.src=url; }; }
+const eqLogo=(e,sz)=>e&&e.logo?`<img src="${e.logo}" style="width:${sz||22}px;height:${sz||22}px;object-fit:contain;border-radius:50%;background:#fff;vertical-align:middle;margin-right:6px">`:'';
+function jForm(j){ return `<label>Nombre completo</label><input name="nombre" value="${esc(j.nombre||'')}" required><label>Equipo</label>${selEquipos('equipoId',j.equipoId,'required')}<div class="row"><div style="flex:1"><label>No. carnet</label><input name="carnet" value="${esc(j.carnet||'')}"></div><div style="flex:1"><label>Vigencia</label><input name="vigencia" value="${esc(j.vigencia||String(liga().temporada))}"></div></div><label>Estado</label><select name="estado">${['activo','inactivo'].map(s=>`<option ${j.estado===s?'selected':''}>${s}</option>`).join('')}</select>`; }
+function actaForm(a){ return `<div class="row"><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${esc(a.fecha||today())}" required></div><div style="flex:1"><label>Tipo</label><select name="tipo">${['Acta de sesión JD','Acta JD y delegados','Notificación a equipo','Resolución','Circular','Correspondencia recibida'].map(s=>`<option ${a.tipo===s?'selected':''}>${s}</option>`).join('')}</select></div></div><label>Asunto</label><input name="asunto" value="${esc(a.asunto||'')}" required><label>Equipo destinatario (si aplica)</label>${selEquipos('equipoId',a.equipoId)}<label>Otro destinatario</label><input name="destino" value="${esc(a.destino||'')}"><label>Resumen / acuerdos</label><textarea name="texto">${esc(a.texto||'')}</textarea>`; }
+function pForm(p){ return `<div class="row"><div style="flex:1"><label>Jornada</label><input name="jornada" type="number" value="${esc(p.jornada||'')}" required></div><div style="flex:1"><label>Fecha</label><input name="fecha" type="date" value="${esc(p.fecha||'')}" required></div></div><div class="row"><div style="flex:1"><label>Cancha</label><input name="cancha" type="number" min="1" value="${esc(p.cancha||1)}"></div><div style="flex:1"><label>Hora</label><input name="hora" value="${esc(p.hora||'1:30 p.m.')}"></div></div><label>Local</label>${selEquipos('localId',p.localId,'required')}<label>Visita</label>${selEquipos('visitaId',p.visitaId,'required')}<label>Tipo (define la tarifa)</label><select name="tipo">${Object.entries(TIPOS_PARTIDO).map(([k,n])=>`<option value="${k}" ${p.tipo===k?'selected':''}>${n}</option>`).join('')}</select>`; }
+
+Store.init();
+</script>
+</body>
+</html>

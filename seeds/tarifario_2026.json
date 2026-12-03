@@ -1,0 +1,14 @@
+{
+ "jornada": 2590,
+ "nocturna": 2850,
+ "ambulancia": 140,
+ "mensualidad": 300,
+ "cuotaAnual": 500,
+ "amarillas": 450,
+ "conmuta": 700,
+ "noDelegar": 400,
+ "inasistSesion": 100,
+ "inasistCongreso": 1500,
+ "cambioNombre": 5000,
+ "_nota": "Tarifario 2026 según la hoja COBROS 2026 del libro de Tesorería; el tarifario 2027 lo fija la Asamblea. La app trae precargado el presupuesto 2027 en Configuración."
+}

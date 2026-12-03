@@ -1,0 +1,59 @@
+# Puesta en marcha de LMSFV Gestión (aplicación web propia)
+
+Tres piezas, todas en plan gratuito: **GitHub** (el código), **Supabase** (base de datos y usuarios) y
+**Netlify** o **Vercel** (la página). Tiempo total: unos 20 minutos.
+
+## 1. Base de datos y usuarios — Supabase
+1. Entrá a https://supabase.com, creá una cuenta y un proyecto nuevo (nombre `lmsfv-gestion`,
+   región *East US*, guardá la contraseña de la base de datos).
+2. En el menú izquierdo abrí **SQL Editor → New query**, pegá el contenido completo de
+   `supabase/schema.sql` y ejecutalo (Run). Debe terminar sin errores.
+3. En **Authentication → Providers → Email** dejá activado *Email* y, para arrancar rápido,
+   desactivá *Confirm email* (se puede volver a activar cuando todos tengan cuenta).
+4. En **Project Settings → API** copiá la **Project URL** y la **anon public key**.
+
+## 2. Conectar la aplicación
+Editá `web/config.js` y pegá los dos valores:
+```js
+window.LMSFV_CONFIG = { supabaseUrl: "https://xxxx.supabase.co", supabaseAnonKey: "eyJ..." };
+```
+Guardá y subí el cambio a GitHub (commit). Con esos valores vacíos la app sigue funcionando en
+modo local, útil para probar sin cuenta.
+
+## 3. Publicar la página — Netlify (o Vercel)
+1. Entrá a https://app.netlify.com con tu cuenta de GitHub → **Add new site → Import an existing
+   project** → elegí el repositorio `lmsfv-gestion`.
+2. Netlify lee `netlify.toml` (publica la carpeta `web`). No hay paso de compilación. Deploy.
+3. Cambiá el nombre del sitio (Site settings → Change site name) a algo como
+   `lmsfv-gestion.netlify.app`. Ese es el enlace que se comparte con la Junta.
+4. Cada vez que se suba un cambio a GitHub, Netlify vuelve a publicar solo.
+
+Con Vercel es lo mismo: **Add New → Project → Import** el repositorio; `vercel.json` ya indica
+que la carpeta a publicar es `web`.
+
+## 4. Primer ingreso y roles
+1. Abrí el enlace publicado, pulsá **Crear cuenta** y registrate con tu correo. **El primer
+   usuario que se registra queda como administrador** (lo hace la base de datos sola).
+2. Los demás (Tesorero, Secretario, Disciplina, delegados) crean su cuenta igual y entran con
+   rol *consulta*. En **Configuración → Usuarios y roles** el administrador les asigna:
+   - `admin`: Junta Directiva, todo;
+   - `operador`: registra (Tesorería, Secretaría, Disciplina);
+   - `consulta`: solo lectura;
+   - `delegado`: solo lectura y únicamente los movimientos de su equipo (se le asigna el equipo).
+3. Cargá los datos: equipos (Secretaría), tarifario (Configuración) y jugadores. El catálogo del
+   Código de Penas ya viene precargado en Disciplina.
+
+## 5. Copias de seguridad
+Supabase guarda copias diarias en el plan gratuito por 7 días. Además, la tabla
+`documentos_historial` conserva cada versión de cada registro (nada se pierde al corregir), y en
+**Auditoría** la app exporta todo a Excel.
+
+## Qué hace cada archivo
+| archivo | para qué |
+|---|---|
+| `web/index.html` | la aplicación completa (una sola página: Secretaría, Competencia, Disciplina, Tesorería, Reportes, Auditoría, Configuración) |
+| `web/config.js` | URL y clave pública de Supabase |
+| `web/logo.jpg` | escudo de la Liga para pantalla y recibos |
+| `supabase/schema.sql` | tablas, roles, seguridad por filas, historial y tiempo real |
+| `netlify.toml` / `vercel.json` | publicación de la carpeta `web` |
+| `seeds/` | datos de arranque (equipos 2026, tarifario) para cargar desde Configuración |
