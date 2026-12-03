@@ -21,15 +21,24 @@
 <script src="config.js"></script>
 </head>
 <body>
-<header>
-  <h1><img src="logo.jpg" alt="">LMSFV Gestión <small>Liga Mayor Sampedrana de Fútbol de Veteranos</small></h1>
-  <nav id="nav"></nav>
-  <div class="spacer"></div>
-  <span id="modePill" class="pill grey">conectando…</span>
-  <span id="rolePill" class="pill"></span>
-  <span id="userBox" class="userbox"></span>
-</header>
-<main id="app"><p class="muted">Cargando…</p></main>
+<div id="shell">
+  <aside id="side" class="noprint">
+    <div class="brand"><img src="logo.jpg" alt=""><div><b>LMSFV</b><span>Gestión</span></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot"><span id="modePill" class="pill grey">conectando…</span><span id="rolePill" class="pill"></span></div>
+  </aside>
+  <div id="mainCol">
+    <header id="top">
+      <div class="brand-m"><img src="logo.jpg" alt=""><b>LMSFV Gestión</b></div>
+      <div id="topTitle" class="top-title"></div>
+      <div class="spacer"></div>
+      <span id="userBox" class="userbox"></span>
+    </header>
+    <main id="app"><p class="muted">Cargando…</p></main>
+  </div>
+</div>
+<nav id="mnav" class="mnav noprint"></nav>
+<script src="escena3d.js"></script>
 <script>
 /* ============================================================
    LMSFV Gestión — Fase 1
@@ -466,32 +475,41 @@ async function conmutar(sid){
 
 /* ---------- Vistas ---------- */
 const VIEWS=[['tablero','Tablero'],['secretaria','Secretaría'],['competencia','Competencia'],['disciplina','Disciplina'],['tesoreria','Tesorería'],['reportes','Reportes'],['auditoria','Auditoría'],['config','Configuración'],['miequipo','Mi equipo']];
+const ICONOS={tablero:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></svg>',
+ secretaria:'<svg viewBox="0 0 24 24"><path d="M4 4h12l4 4v12a1 1 0 0 1-1 1H4z"/><path d="M8 12h8M8 16h8M16 4v4h4"/></svg>',
+ competencia:'<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8M10 17h4v4"/></svg>',
+ disciplina:'<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>',
+ tesoreria:'<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M2 10h3M19 10h3"/></svg>',
+ reportes:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ auditoria:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6M11 8v6"/></svg>',
+ config:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ miequipo:'<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+ mas:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>'};
 /* Qué ve cada rol en el menú (lo que no puede escribir se muestra con candado = solo lectura) */
 function viewsDe(){ const r=Store.rol(); const eq=Store.equipoId()&&S.equipos[Store.equipoId()];
   return VIEWS.filter(([k])=>{ if(k==='miequipo') return !!eq; if(k==='auditoria') return ['admin','consulta'].includes(r); if(k==='config') return r==='admin'; return true; }); }
 let subtab={};
 function currentView(){ const h=(location.hash||'#tablero').slice(1); return viewsDe().some(v=>v[0]===h)?h:'tablero'; }
+function pantallaCompleta(html){ document.body.classList.add('pantalla'); $('#nav').innerHTML=''; const mn=$('#mnav'); if(mn) mn.innerHTML=''; const tt=$('#topTitle'); if(tt) tt.textContent=''; $('#app').innerHTML=`<div class="stage"><div class="stage-3d" id="stage3d"></div><div class="stage-fx"></div><div class="stage-body">${html}</div></div>`; if(window.Escena3D) Escena3D.montar(document.getElementById('stage3d'),{alto:6,lejos:17,balonX:3.6}); }
 function renderLogin(){
   updatePills();
-  $('#nav').innerHTML='';
-  $('#app').innerHTML=`<div class="login"><h2>LMSFV Gestión</h2><p class="muted">Ingresá con tu correo. Si es tu primera vez, creá tu cuenta; la Junta Directiva te asigna el rol antes de que puedas ver los datos.</p>
+  pantallaCompleta(`<div class="login tilt"><div class="login-brand"><img src="logo.jpg" alt=""><div><b>LMSFV Gestión</b><span>Liga Mayor Sampedrana de Fútbol de Veteranos</span></div></div><h2>Bienvenido</h2><p class="muted">Ingresá con tu correo. Si es tu primera vez, creá tu cuenta; la Junta Directiva te asigna el rol antes de que puedas ver los datos.</p>
   <form id="fLogin"><label>Correo</label><input name="email" type="email" required autocomplete="username"><label>Contraseña</label><input name="password" type="password" required minlength="6" autocomplete="current-password"><label id="lblNombre" style="display:none">Nombre y cargo (para crear cuenta)</label><input name="nombre" id="inNombre" style="display:none" placeholder="Ej. Mario Guzmán — Secretario">
-  <div class="actions"><button type="submit" id="btnLogin">Entrar</button><button type="button" class="sec" id="btnSignup">Crear cuenta</button><button type="button" class="sec" id="btnReset">Olvidé mi contraseña</button></div><p class="small muted" id="loginMsg"></p></form></div>`;
-  const f=$('#fLogin'); let modo='login';
+  <div class="actions"><button type="submit" id="btnLogin">Entrar</button><button type="button" class="sec" id="btnSignup">Crear cuenta</button><button type="button" class="sec" id="btnReset">Olvidé mi contraseña</button></div><p class="small muted" id="loginMsg"></p></form></div>`);
+  bindTilt($('#app')); const f=$('#fLogin'); let modo='login';
   const msg=t=>{ $('#loginMsg').textContent=t||''; };
   f.onsubmit=async e=>{ e.preventDefault(); const v=Object.fromEntries(new FormData(f)); msg('Un momento…'); try{ if(modo==='signup') await Store.signup(v.email,v.password,v.nombre); else await Store.login(v.email,v.password); }catch(err){ msg(err.message); } };
   $('#btnSignup').onclick=()=>{ if(modo!=='signup'){ modo='signup'; $('#lblNombre').style.display=''; $('#inNombre').style.display=''; $('#btnLogin').textContent='Crear cuenta y entrar'; $('#btnSignup').textContent='Ya tengo cuenta'; } else { modo='login'; $('#lblNombre').style.display='none'; $('#inNombre').style.display='none'; $('#btnLogin').textContent='Entrar'; $('#btnSignup').textContent='Crear cuenta'; } };
   $('#btnReset').onclick=async()=>{ const email=f.email.value; if(!email){ msg('Escribí tu correo primero.'); return; } try{ await Store.resetPassword(email); }catch(err){ msg(err.message); } };
 }
 function renderSetPassword(){
-  updatePills(); $('#nav').innerHTML='';
-  $('#app').innerHTML=`<div class="login"><h2>Definí tu contraseña</h2><p class="muted">Con ella vas a entrar a LMSFV Gestión de ahora en adelante.</p><form id="fPw"><label>Nueva contraseña (mínimo 6 caracteres)</label><input name="pw" type="password" minlength="6" required autocomplete="new-password"><label>Repetila</label><input name="pw2" type="password" minlength="6" required autocomplete="new-password"><div class="actions"><button type="submit">Guardar y entrar</button></div><p class="small muted" id="pwMsg"></p></form></div>`;
+  updatePills();
+  pantallaCompleta(`<div class="login"><h2>Definí tu contraseña</h2><p class="muted">Con ella vas a entrar a LMSFV Gestión de ahora en adelante.</p><form id="fPw"><label>Nueva contraseña (mínimo 6 caracteres)</label><input name="pw" type="password" minlength="6" required autocomplete="new-password"><label>Repetila</label><input name="pw2" type="password" minlength="6" required autocomplete="new-password"><div class="actions"><button type="submit">Guardar y entrar</button></div><p class="small muted" id="pwMsg"></p></form></div>`);
   const f=$('#fPw'); f.onsubmit=async e=>{ e.preventDefault(); const v=Object.fromEntries(new FormData(f)); const msg=t=>{ $('#pwMsg').textContent=t; }; if(v.pw!==v.pw2){ msg('Las dos contraseñas no coinciden.'); return; } msg('Guardando…'); const {error}=await Store.sb.auth.updateUser({password:v.pw}); if(error){ msg(error.message); return; } history.replaceState(null,'',location.pathname); const {data:{session}}=await Store.sb.auth.getSession(); if(session) await Store.afterLogin(session); else renderLogin(); };
 }
 function renderPendiente(){
   updatePills();
-  $('#nav').innerHTML='';
-  $('#app').innerHTML=`<div class="login"><h2>LMSFV Gestión</h2><p>Tu cuenta <b>${esc(Store.email)}</b> quedó registrada, pero todavía no tiene acceso.</p><p class="muted">Un administrador (Junta Directiva) debe asignarte un rol en Configuración → Usuarios. Avisale al Secretario o al Tesorero; cuando te lo asignen, volvé a entrar.</p><div class="actions"><button type="button" class="sec" id="btnRecheck">Ya me asignaron rol</button><button type="button" class="sec" id="btnLogout2">Salir</button></div></div>`;
+  pantallaCompleta(`<div class="login"><h2>LMSFV Gestión</h2><p>Tu cuenta <b>${esc(Store.email)}</b> quedó registrada, pero todavía no tiene acceso.</p><p class="muted">Un administrador (Junta Directiva) debe asignarte un rol en Configuración → Usuarios. Avisale al Secretario o al Tesorero; cuando te lo asignen, volvé a entrar.</p><div class="actions"><button type="button" class="sec" id="btnRecheck">Ya me asignaron rol</button><button type="button" class="sec" id="btnLogout2">Salir</button></div></div>`);
   $('#btnRecheck').onclick=async()=>{ const {data:{session}}=await Store.sb.auth.getSession(); if(session) await Store.afterLogin(session); };
   $('#btnLogout2').onclick=()=>Store.logout();
 }
@@ -501,9 +519,12 @@ function renderAll(){
   if(Store.mode==='supabase'&&!Store.perfil){ renderLogin(); return; }
   if(Store.mode==='supabase'&&Store.rol()==='pendiente'){ renderPendiente(); return; }
   if((Store.perfil||Store.vistaComo)&&Store.rol()==='delegado'){ renderDelegado(); return; }
-  const cur=currentView();
+  const cur=currentView(); document.body.classList.remove('pantalla');
   const lock='<svg class="lk" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-  $('#nav').innerHTML=viewsDe().map(([k,nm])=>`<a href="#${k}" class="${k===cur?'on':''}${AREA_ROL[k]&&!Store.canArea(k)?' ro':''}${k==='miequipo'?' mine':''}" title="${AREA_ROL[k]&&!Store.canArea(k)?'Solo lectura':''}">${nm}${AREA_ROL[k]&&!Store.canArea(k)?lock:''}</a>`).join('');
+  const vs=viewsDe(); const item=([k,nm])=>`<a href="#${k}" class="${k===cur?'on':''}${AREA_ROL[k]&&!Store.canArea(k)?' ro':''}${k==='miequipo'?' mine':''}" title="${AREA_ROL[k]&&!Store.canArea(k)?'Solo lectura':nm}">${ICONOS[k]||''}<span>${nm}</span>${AREA_ROL[k]&&!Store.canArea(k)?lock:''}</a>`;
+  $('#nav').innerHTML=vs.map(item).join('');
+  { const prim=vs.slice(0,4), resto=vs.slice(4); const mn=$('#mnav'); if(mn){ mn.innerHTML=prim.map(item).join('')+(resto.length?`<a href="#" class="${resto.some(([k])=>k===cur)?'on':''}" id="mnavMas">${ICONOS.mas}<span>Más</span></a>`:''); const bm=mn.querySelector('#mnavMas'); if(bm) bm.onclick=ev=>{ ev.preventDefault(); const sh=document.createElement('div'); sh.className='sheet-bg'; sh.innerHTML=`<div class="sheet"><div class="sheet-h">Más secciones</div>${resto.map(([k,nm])=>`<a href="#${k}" class="${k===cur?'on':''}">${ICONOS[k]||''}<span>${nm}</span></a>`).join('')}</div>`; sh.onclick=e=>{ if(e.target===sh||e.target.closest('a')) sh.remove(); }; document.body.appendChild(sh); }; } }
+  const tt=$('#topTitle'); if(tt) tt.textContent=(vs.find(([k])=>k===cur)||['',''])[1];
   const app=$('#app');
   if(!Store.ready){ app.innerHTML='<p class="muted">Conectando con la base de datos…</p>'; return; }
   let html='';
@@ -511,7 +532,8 @@ function renderAll(){
   else if(AREA_ROL[cur]&&!Store.canArea(cur)) html+=`<div class="banner info">Solo lectura: tu rol es ${esc(ROLES[Store.rol()]||Store.rol())}. ${Store.rol()==='consulta'?'Un administrador puede darte un rol de área en Configuración → Usuarios.':`Aquí registra ${esc(AREA_NOMBRE[cur])}; vos podés consultar.`}</div>`;
   try{ html+=({tablero:vTablero,secretaria:vSecretaria,competencia:vCompetencia,disciplina:vDisciplina,tesoreria:vTesoreria,reportes:vReportes,auditoria:vAuditoria,config:vConfig,miequipo:vMiEquipo})[cur](); }
   catch(e){ console.error(e); html+=`<div class="banner">Error al dibujar la vista: ${esc(e.message)}</div>`; }
-  app.innerHTML=barraVista()+html; bindActions(app); bindVista();
+  app.innerHTML=barraVista()+html; bindActions(app); bindVista(); bindTilt(app);
+  if(window.Escena3D){ Escena3D.limpiar(); const t3=document.getElementById('tab3d'); if(t3) Escena3D.montar(t3,{alto:5,lejos:15,fov:44,balonX:5}); const h3=document.getElementById('hero3d'); if(h3) Escena3D.montar(h3,{alto:4.5,lejos:13,fov:48,balonX:4}); }
   if(cur==='miequipo'){ const e=miEquipo(); if(e) bindDelegado(app,e,estadoEquipo(e.id)); }
   if(cur==='config'&&Store.mode==='supabase'&&Store.isAdmin) renderUsuarios();
 }
@@ -561,10 +583,10 @@ function dpSection(v,e,x,portal){
   if(v==='inicio'){
     const pend=pagosPend(e.id); const ult=movArr().filter(m=>m.equipoId===e.id).slice(-5).reverse();
     const prox=partidosArr().filter(p=>p.estado!=='jugado'&&(p.localId===e.id||p.visitaId===e.id)).slice(0,3);
-    return `<div class="dp-hero"><div class="eq">${dpCrest(e)}<div><b>${esc(e.nombre)}</b><span>${esc(liga().torneo)} · ${esc(Store.nombre())}</span></div></div>
+    return `<div class="dp-hero tilt"><div class="hero-3d" id="hero3d"></div><div class="hero-in"><div class="eq">${dpCrest(e)}<div><b>${esc(e.nombre)}</b><span>${esc(liga().torneo)} · ${esc(Store.nombre())}</span></div></div>
       <div class="dp-saldo"><div><div class="l">${x.s<0?'Tu equipo debe':x.s>0?'Saldo a favor':'Saldo'}</div><div class="n ${x.s<0?'neg':'pos'}">${L(Math.abs(x.s))}</div>${porVencer(e.id)?`<div class="l" style="margin-top:4px">Programado por vencer: ${L(porVencer(e.id))} (no cuenta como mora todavía)</div>`:''}</div>${dpEstadoChip(x)}</div>
       ${x.estado==='mora'?`<p class="small" style="margin:10px 0 0;color:#ffc1c1">Con saldo en mora el equipo no está habilitado para jugar (Reglamento Art. 31.2). Reportá tu pago con el comprobante y el Tesorero lo valida.</p>`:x.estado==='verificacion'?`<p class="small" style="margin:10px 0 0;color:#ffd9a6">Reportaste ${L(x.pend)} que el Tesorero aún no valida. Cuando lo valide, el saldo se actualiza y recibís tu recibo.</p>`:''}
-      <div class="dp-cta"><button type="button" data-go="pago">Reportar un pago</button><button type="button" class="sec" data-go="cuenta">Estado de cuenta</button></div></div>
+      <div class="dp-cta"><button type="button" data-go="pago">Reportar un pago</button><button type="button" class="sec" data-go="cuenta">Estado de cuenta</button></div></div></div>
       ${x.jornada?`<p class="small muted" style="margin:10px 2px 0">${esc(jornadaTxt(x.jornada))}${cortePasado()?' · pasado el corte: un pago cargado ahora queda como posible mora':''}</p>`:''}
       ${pend.length?`<h3>Pagos en verificación</h3><div class="dp-list">${pend.map(p=>`<div class="dp-item pend"><div class="t">${TIPO_PAGO[p.tipo]||'Pago'} · ${esc(p.banco||'')}</div><div class="s">${fdate(p.fecha)} · Ref. ${esc(p.ref||'—')} · pendiente de validar</div><div class="m">${L(p.monto)}</div></div>`).join('')}</div>`:''}
       ${prox.length?`<h3>Próximos partidos</h3><div class="dp-list">${prox.map(p=>{ const riv=p.localId===e.id?p.visitaId:p.localId; return `<div class="dp-item"><div class="t">${esc(eqName(p.localId))} vs ${esc(eqName(p.visitaId))}</div><div class="s">${fdate(p.fecha)}${p.hora?' · '+esc(p.hora):''}${p.cancha?' · Cancha '+esc(p.cancha):''} · Jornada ${p.jornada||''}<br>Rival: <span data-solv="${riv}">…</span></div></div>`; }).join('')}</div>`:''}
@@ -597,13 +619,13 @@ function dpSection(v,e,x,portal){
 }
 function vMiEquipo(){ const e=miEquipo(); if(!e) return '<p class="muted">Tu cuenta no tiene equipo asignado.</p>'; const t=curTab('miequipo','inicio'); return `<h2>Mi equipo — ${esc(e.nombre)}</h2>`+tabs('miequipo',[['inicio','Resumen'],['cuenta','Estado de cuenta'],['pago','Reportar pago'],['reportes','Mis reportes'],['equipo','Directiva y delegados']])+dpSection(t,e,estadoEquipo(e.id),false); }
 function renderDelegado(){
-  const e=miEquipo();
-  $('#nav').innerHTML='';
+  const e=miEquipo(); document.body.classList.remove('pantalla');
+  $('#nav').innerHTML=''; const mn0=$('#mnav'); if(mn0) mn0.innerHTML=''; const tt0=$('#topTitle'); if(tt0) tt0.textContent=e?e.nombre:'Mi equipo';
   if(!e){ $('#app').innerHTML=barraVista()+`<div class="login"><h2>Hola${Store.perfil&&Store.perfil.nombre?', '+esc(Store.perfil.nombre.split('—')[0].trim()):''}</h2><p>Tu cuenta es de delegado, pero todavía no tiene equipo asignado. Pedile a la Junta Directiva que te asigne tu equipo (Configuración → Usuarios) y volvé a entrar.</p><div class="actions"><button type="button" class="sec" id="btnRecheck">Ya me asignaron equipo</button><button type="button" class="sec" id="btnLogout2">Salir</button></div></div>`; $('#btnRecheck').onclick=async()=>{ if(Store.sb){ const {data:{session}}=await Store.sb.auth.getSession(); if(session) await Store.afterLogin(session); } }; $('#btnLogout2').onclick=()=>Store.logout(); bindVista(); return; }
   const raw=(location.hash||'#inicio').slice(1); const v=DP_VIEWS.some(x=>x[0]===raw)?raw:'inicio';
   const x=estadoEquipo(e.id);
   $('#app').innerHTML=barraVista()+dpSection(v,e,x,true)+dpNav(v);
-  bindDelegado($('#app'),e,x); bindVista();
+  bindDelegado($('#app'),e,x); bindVista(); bindTilt($('#app')); if(window.Escena3D){ Escena3D.limpiar(); const h3=document.getElementById('hero3d'); if(h3) Escena3D.montar(h3,{alto:4.5,lejos:13,fov:48,balonX:4}); }
   window.scrollTo(0,0);
 }
 function bindDelegado(root,e,x){
@@ -650,6 +672,9 @@ function bindDelegado(root,e,x){
   };
 }
 
+/* ---------- Inclinación 3D de tarjetas (sigue al puntero; en móvil no hace nada) ---------- */
+function bindTilt(root){ if(!root||!window.matchMedia||!window.matchMedia('(hover:hover) and (pointer:fine)').matches||window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('.tilt,.card.kpi').forEach(el=>{ el.classList.add('tilt'); el.onmousemove=e=>{ const r=el.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5; el.style.transform=`perspective(900px) rotateX(${(-y*6).toFixed(2)}deg) rotateY(${(x*8).toFixed(2)}deg) translateY(-2px)`; el.style.setProperty('--gx',`${(x+.5)*100}%`); el.style.setProperty('--gy',`${(y+.5)*100}%`); }; el.onmouseleave=()=>{ el.style.transform=''; }; }); }
 /* ---------- App instalable (PWA) ---------- */
 const PWA={ deferred:null, canInstall(){ return !!this.deferred; }, async install(){ if(!this.deferred) return; this.deferred.prompt(); try{ await this.deferred.userChoice; }catch(e){} this.deferred=null; updatePills(); },
   isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream; }, standalone(){ return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; },
@@ -668,8 +693,8 @@ function vTablero(){
   const susp=sancArr().filter(s=>s.estado==='vigente'||s.estado==='suspendido');
   const prox=partidosArr().filter(p=>p.estado!=='jugado').slice(0,12);
   const ja=jornadaActiva();
-  return `<h2>Tablero — ${esc(liga().torneo)}</h2>${ja?`<p class="small muted" style="margin:-6px 0 10px">${esc(jornadaTxt(ja))}${cortePasado()?' · corte pasado: un pago cargado ahora queda como <b>posible mora</b>':''}</p>`:''}
-  <div class="grid g4">
+  return `<div class="hero3d-banner"><div class="hero-3d" id="tab3d"></div><div class="hero-in"><h2>${esc(liga().nombre)}</h2><div class="sub">${esc(liga().torneo)}${ja?` · ${esc(jornadaTxt(ja))}${cortePasado()?' · corte pasado: un pago cargado ahora queda como <b>posible mora</b>':''}`:' · sin jornada activa'}</div></div></div>
+  <div class="grid g4 kpis">
     <div class="card kpi"><span>Equipos activos</span><b>${eqs.length}</b></div>
     <div class="card kpi"><span>Equipos en mora</span><b class="${mora.length?'neg':''}">${mora.length}</b></div>
     <div class="card kpi"><span>Por cobrar a equipos</span><b class="neg">${L(porCobrar)}</b></div>

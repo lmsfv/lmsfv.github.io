@@ -23,7 +23,7 @@ with sync_playwright() as p:
     pg.goto(U+'#tesoreria'); pg.wait_for_timeout(300); pg.click('button[data-act="dep-new"]'); pg.wait_for_timeout(200)
     pg.select_option('#modalForm select[name=equipoId]',bay); pg.fill('#modalForm input[name=monto]','300'); pg.fill('#modalForm input[name=ref]','T-1'); pg.click('#mOk'); pg.wait_for_timeout(800); pg.click('#mCancel'); pg.wait_for_timeout(200)
     pg.goto(U+'#tablero'); pg.wait_for_timeout(400)
-    print('TABLERO:',[t.replace('\t',' | ') for t in pg.locator('main table tr').all_inner_texts() if 'Independiente' in t or 'Bayer' in t], '| linea:',pg.locator('main p.small').first.inner_text()[:120])
+    print('TABLERO:',[t.replace('\t',' | ') for t in pg.locator('main table tr').all_inner_texts() if 'Independiente' in t or 'Bayer' in t], '| linea:',pg.locator('.hero3d-banner .sub').inner_text()[:140])
     # sanción a un jugador de Bayer (vía función)
     pg.evaluate("async b=>{ const jid=Store.newId(); await Store.set('jugadores',jid,{nombre:'Juan Pérez',equipoId:b,carnet:'1'}); await aplicarSancion({catId:'21.1',jugadorId:jid}); }",bay); pg.wait_for_timeout(500)
     db=pg.evaluate("localStorage.getItem('lmsfv_db')")
