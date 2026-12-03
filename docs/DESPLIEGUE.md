@@ -25,13 +25,13 @@ modo local, útil para probar sin cuenta.
 
 1. El repositorio debe ser **público** (GitHub Pages gratuito no publica repositorios privados). Contiene solo el código y el catálogo de equipos/tarifas: ningún dato de personas ni de dinero.
 2. En GitHub: **Settings → Pages → Source: GitHub Actions**. El flujo `.github/workflows/pages.yml` publica la carpeta `web/` en cada cambio de `main`.
-3. Dirección de la app: `https://marioprohc.github.io/lmsfv-gestion/`.
+3. Dirección de la app: `https://lmsfv.github.io/` (repositorio `lmsfv/lmsfv.github.io` de la organización **lmsfv**, creada a nombre de la Liga el 3-dic-2026; antes vivía en la cuenta personal marioprohc).
 4. En Supabase: **Authentication → URL Configuration → Site URL** = esa dirección (y agregarla en Redirect URLs) para que funcione "Olvidé mi contraseña".
 
 ## 4. App en el teléfono (Android e iPhone)
 La página es una **app instalable (PWA)**: se instala desde el navegador, sin tiendas, y queda con
 su ícono, a pantalla completa y abre aunque no haya señal (los datos se cargan al reconectar).
-- **Android (Chrome):** abrir `https://marioprohc.github.io/lmsfv-gestion/` → botón **Instalar app**
+- **Android (Chrome):** abrir `https://lmsfv.github.io/` → botón **Instalar app**
   (o menú ⋮ → *Añadir a pantalla principal* / *Instalar aplicación*).
 - **iPhone (Safari):** abrir la dirección → botón **Compartir** → **Añadir a pantalla de inicio**.
 - Las actualizaciones llegan solas: cada cambio subido a GitHub se publica y la app lo toma al
