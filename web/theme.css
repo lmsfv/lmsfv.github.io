@@ -77,7 +77,7 @@ label{display:block;font-size:12.5px;color:var(--mut);margin:9px 0 4px;font-weig
 .tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
 .tabs button{background:rgba(255,255,255,.06);color:var(--mut);box-shadow:none;border:1px solid transparent}.tabs button.on{background:var(--y);color:var(--ydk)}.tabs button:hover{color:#fff}.tabs button.on:hover{color:var(--ydk)}
 .sem{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
-.sem.v{background:var(--ok)}.sem.r{background:var(--bad)}.sem.a{background:var(--warn)}
+.sem.v{background:var(--ok)}.sem.r{background:var(--bad)}.sem.a{background:var(--warn)}.sem.p{background:#ff7a1a;box-shadow:0 0 0 2px rgba(255,122,26,.35)}
 .chip{display:inline-block;background:rgba(255,255,255,.1);border-radius:6px;padding:2px 7px;font-size:11.5px;margin:1px;font-weight:600}
 .chip.y{background:#8a5a00;color:#fff1c2}.chip.r{background:#7f1d1d;color:#fee2e2}.chip.g{background:rgba(57,217,138,.2);color:#b7f5d6}
 .search{max-width:280px}

@@ -15,6 +15,7 @@ La aplicación trabaja con **colecciones de documentos**; en Supabase cada docum
 | `actas` | actas y acuerdos | `fecha`, `tipo`, `texto` |
 | `bitacora` | registro de acciones por día | `entries[]` (ts, uid, accion, detalle) |
 | `contadores` | correlativos de recibos y comprobantes | `n` |
+| `jornadas` | jornada en curso (`id = activa`): número, fecha, hora de corte de pagos, estado activa/cerrada | `numero`, `fecha`, `corte`, `estado` |
 | `pagos` | reportes de pago de los delegados (depósito/transferencia con foto), pendientes de validar | `equipoId`, `fecha`, `monto`, `tipo` (deposito / transferencia), `banco`, `ref`, `nota`, `imagen` (ruta en Storage), `estado` (pendiente / validado / rechazado / anulado), `cubreMora`, `creadoPor`, `validadoPor`, `movimientoId`, `recibo`, `motivoRechazo` |
 
 Regla de saldos: `saldo(equipo) = Σ abonos − Σ cargos` sobre `movimientos`; negativo = en mora.
@@ -61,3 +62,25 @@ sanción) llevan `origen: 'auto'` / `'acta'` y por eso Secretaría y Disciplina 
    valida (se registra el abono en `movimientos`, con la fecha del pago, y se emite el recibo
    correlativo) o rechaza con motivo (el delegado lo ve y puede reportar de nuevo).
 4. Nada cambia el saldo oficial hasta que el Tesorero valida.
+
+## Jornada en curso y hora de corte
+La Secretaría activa la jornada del sábado (Competencia → *Jornada en curso*: número, fecha y hora
+de corte, 11:59 por defecto). Hasta esa hora, un pago cargado o reportado cuenta normal. Después del
+corte, un equipo que solo queda al día gracias a un pago cargado (por Tesorería) o reportado (por el
+delegado) después de la hora pasa a **posible mora** (naranja) en el semáforo: la Junta decide si lo
+habilita. Al cerrar la jornada (o activar la siguiente) el semáforo vuelve a lo normal. Se compara la
+hora en que el pago se **cargó** en la app (no la fecha de la boleta).
+
+## Solvencia visible para los delegados
+El delegado no ve movimientos ajenos, pero sí la **solvencia de todos los equipos** (semáforo y
+saldo) para saber si su rival está al día antes de la jornada: la base se la entrega agregada con la
+función `solvencia_equipos(corte)` (RPC, solo totales por equipo). También ve los **jugadores
+suspendidos** (nombre, equipo y partidos pendientes), los suyos y los del rival primero.
+
+## Estados financieros (Reportes, solo administrador)
+- **Estado de resultados** por período, base devengada: ingresos = cargos a los equipos por
+  concepto, menos notas de crédito; egresos por rubro; excedente/déficit. Memorando de caja con lo
+  cobrado y las cuentas por cobrar al cierre.
+- **Balance general** a una fecha: Banco/efectivo = saldo inicial (Configuración → Contabilidad) +
+  cobros validados − egresos; cuentas por cobrar = saldos en mora; anticipos = saldos a favor;
+  patrimonio = fondo social inicial + resultado acumulado.
