@@ -39,6 +39,7 @@
 </div>
 <nav id="mnav" class="mnav noprint"></nav>
 <script src="escena3d.js"></script>
+<script src="motion.js"></script>
 <script>
 /* ============================================================
    LMSFV Gestión — Fase 1
@@ -309,7 +310,7 @@ function saldo(eqId){ let s=0; for(const m of Object.values(S.movimientos)){ if(
 function porVencer(eqId){ let s=0; for(const m of Object.values(S.movimientos)){ if(m.equipoId!==eqId||m.tipo!=='cargo'||esExigible(m)) continue; s+=Number(m.monto)||0; } return Math.round(s*100)/100; }
 function saldoTotal(eqId){ return Math.round((saldo(eqId)-porVencer(eqId))*100)/100; }
 function saldoAl(eqId,fecha){ let s=0; for(const m of Object.values(S.movimientos)){ if(m.equipoId!==eqId||(m.fecha||'')>fecha) continue; if(m.tipo==='cargo') s-=Number(m.monto)||0; else s+=Number(m.monto)||0; } return s; }
-function toast(msg,err){ const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),err?5000:2600); }
+function toast(msg,err){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const t=document.createElement('div'); t.className='toast'+(err?' err':''); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),260); },err?5000:2600); }
 function guard(area){ if(area&&!Store.canArea(area)){ toast(`Tu rol (${ROLES[Store.rol()]||Store.rol()}) no permite registrar cambios en ${AREA_NOMBRE[area]||area}.`,true); return false; } if(!area&&!Store.canWrite){ toast('Tu rol es de consulta: no podés registrar cambios.',true); return false; } return true; }
 function guardAdmin(){ if(!Store.isAdmin){ toast('Esta acción requiere rol de administrador (Junta Directiva).',true); return false; } return true; }
 let renderTimer=null; function scheduleRender(){ clearTimeout(renderTimer); renderTimer=setTimeout(renderAll,60); }
@@ -318,16 +319,17 @@ let renderTimer=null; function scheduleRender(){ clearTimeout(renderTimer); rend
 function openModal(title,bodyHTML,onSubmit,opts){
   opts=opts||{}; closeModal();
   const bg=document.createElement('div'); bg.className='modal-bg'; bg.id='modalBg';
-  bg.innerHTML=`<form class="modal" id="modalForm"><h3>${esc(title)}</h3>${bodyHTML}<div class="actions"><button type="button" class="sec" id="mCancel">Cancelar</button>${onSubmit?`<button type="submit" id="mOk">${esc(opts.okText||'Guardar')}</button>`:''}</div></form>`;
-  document.body.appendChild(bg);
+  bg.innerHTML=`<form class="modal" id="modalForm"><div class="modal-h"><h3>${esc(title)}</h3><button type="button" class="x" id="mX" aria-label="Cerrar">×</button></div><div class="modal-b">${bodyHTML}</div><div class="actions"><button type="button" class="sec" id="mCancel">Cancelar</button>${onSubmit?`<button type="submit" id="mOk">${esc(opts.okText||'Guardar')}</button>`:''}</div></form>`;
+  document.body.appendChild(bg); requestAnimationFrame(()=>bg.classList.add('open'));
   bg.addEventListener('click',e=>{ if(e.target===bg) closeModal(); });
-  $('#mCancel').onclick=closeModal;
+  $('#mCancel').onclick=closeModal; $('#mX').onclick=closeModal;
+
   const f=$('#modalForm');
   f.addEventListener('submit',async e=>{ e.preventDefault(); const fd=new FormData(f); const v={}; fd.forEach((val,k)=>v[k]=val); const ok=$('#mOk'); if(ok) ok.disabled=true; try{ await onSubmit(v,f); closeModal(); }catch(err){ console.error(err); toast(err.message||String(err),true); if(ok) ok.disabled=false; } });
   const first=f.querySelector('input,select,textarea'); if(first) first.focus();
   return f;
 }
-function closeModal(){ const b=document.getElementById('modalBg'); if(b) b.remove(); }
+function closeModal(){ const b=document.getElementById('modalBg'); if(!b) return; if(b.classList.contains('closing')) return; b.classList.add('closing'); b.id=''; setTimeout(()=>b.remove(),180); }
 const selEquipos=(name,sel,extra)=>`<select name="${name}" ${extra||''}><option value="">— equipo —</option>${equiposArr().map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.nombre)}${isActivo(e)?'':' ('+esc(e.estado)+')'}</option>`).join('')}</select>`;
 
 /* ---------- Reglas de negocio ---------- */
@@ -533,6 +535,7 @@ function renderAll(){
   try{ html+=({tablero:vTablero,secretaria:vSecretaria,competencia:vCompetencia,disciplina:vDisciplina,tesoreria:vTesoreria,reportes:vReportes,auditoria:vAuditoria,config:vConfig,miequipo:vMiEquipo})[cur](); }
   catch(e){ console.error(e); html+=`<div class="banner">Error al dibujar la vista: ${esc(e.message)}</div>`; }
   app.innerHTML=barraVista()+html; bindActions(app); bindVista(); bindTilt(app);
+  if(window.Motion){ Motion.entrada(cur+':'+JSON.stringify(subtab[cur]||'')); Motion.indicador(); Motion.tabs(app); Motion.pulso(app); }
   if(window.Escena3D){ Escena3D.limpiar(); const t3=document.getElementById('tab3d'); if(t3) Escena3D.montar(t3,{alto:5,lejos:15,fov:44,balonX:5}); const h3=document.getElementById('hero3d'); if(h3) Escena3D.montar(h3,{alto:4.5,lejos:13,fov:48,balonX:4}); }
   if(cur==='miequipo'){ const e=miEquipo(); if(e) bindDelegado(app,e,estadoEquipo(e.id)); }
   if(cur==='config'&&Store.mode==='supabase'&&Store.isAdmin) renderUsuarios();
@@ -625,7 +628,7 @@ function renderDelegado(){
   const raw=(location.hash||'#inicio').slice(1); const v=DP_VIEWS.some(x=>x[0]===raw)?raw:'inicio';
   const x=estadoEquipo(e.id);
   $('#app').innerHTML=barraVista()+dpSection(v,e,x,true)+dpNav(v);
-  bindDelegado($('#app'),e,x); bindVista(); bindTilt($('#app')); if(window.Escena3D){ Escena3D.limpiar(); const h3=document.getElementById('hero3d'); if(h3) Escena3D.montar(h3,{alto:4.5,lejos:13,fov:48,balonX:4}); }
+  bindDelegado($('#app'),e,x); bindVista(); bindTilt($('#app')); if(window.Motion){ Motion.entrada('dp:'+v); Motion.pulso($('#app')); } if(window.Escena3D){ Escena3D.limpiar(); const h3=document.getElementById('hero3d'); if(h3) Escena3D.montar(h3,{alto:4.5,lejos:13,fov:48,balonX:4}); }
   window.scrollTo(0,0);
 }
 function bindDelegado(root,e,x){
@@ -681,7 +684,7 @@ const PWA={ deferred:null, canInstall(){ return !!this.deferred; }, async instal
   iosHint(){ return (this.isIOS()&&!this.standalone())?`<p class="small muted" style="margin:8px 0 0">Para instalar la app en iPhone: tocá <b>Compartir</b> (el cuadrado con flecha) y luego <b>Añadir a pantalla de inicio</b>.</p>`:''; } };
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); PWA.deferred=e; updatePills(); });
 if('serviceWorker' in navigator&&location.protocol==='https:'){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
-function tabs(view,list){ const cur=subtab[view]||list[0][0]; return `<div class="tabs">${list.map(([k,n])=>`<button type="button" class="${k===cur?'on':''}" data-tab="${view}:${k}">${n}</button>`).join('')}</div>`; }
+function tabs(view,list){ const cur=subtab[view]||list[0][0]; return `<div class="tabs" role="tablist">${list.map(([k,n])=>`<button type="button" role="tab" aria-selected="${k===cur}" class="${k===cur?'on':''}" data-tab="${view}:${k}">${n}</button>`).join('')}</div>`; }
 function curTab(view,def){ return subtab[view]||def; }
 
 /* --- Tablero --- */
