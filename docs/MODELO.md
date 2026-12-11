@@ -14,6 +14,7 @@ La aplicación trabaja con **colecciones de documentos**; en Supabase cada docum
 | `gastos` | comprobantes de egreso; desde la chequera cada uno nace de un cheque (`chequeId`), de su anulación (`reversaDe`, monto negativo) o de una nota de débito del banco (`notaDebito`) | `numero`, `fecha`, `beneficiario`, `concepto`, `monto`, `rubro`, `cheque`, `soporte`, `cai` |
 | `chequeras` | talonarios de cheques del banco | `banco`, `cuenta`, `desde`, `hasta`, `siguiente`, `estado` (activa, espera, agotada, cerrada) |
 | `cheques` | cheques emitidos, únicos por talonario y número | `chequeraId`, `numero`, `fecha`, `beneficiario`, `monto`, `concepto`, `estado`, `gastoId`, `firmas`, `entrega`, `cobro`, `anulacion`, `historial` |
+| `ofertas` | propuestas al equipo que el equipo decide: conmutas y cobros fuera del cobro semanal | `tipo` (conmuta / opcional), `clase`, `equipoId`, `sancionId`, `jugadorId`, `concepto`, `monto`, `vence`, `estado` (pendiente, aceptada, rechazada, anulada), `decision`, `aplicada` |
 | `actas` | actas y acuerdos | `fecha`, `tipo`, `texto` |
 | `bitacora` | registro de acciones por día | `entries[]` (ts, uid, accion, detalle) |
 | `contadores` | correlativos de recibos y comprobantes | `n` |
@@ -34,6 +35,10 @@ Las vistas SQL `v_movimientos` y `v_saldos_equipos` exponen lo mismo para consul
 | `consulta` | nada | todo |
 | `delegado` | reportes de pago, directiva y delegados de su equipo | solo lo general y lo de su equipo |
 | `pendiente` | nada | nada |
+
+**Un solo usuario por equipo**: un equipo queda vinculado a una sola cuenta activa (cualquier rol salvo
+`pendiente`); el rol `delegado` siempre lleva equipo. Lo vigila la app en Configuración → Usuarios y la
+base con el trigger `un_usuario_por_equipo` en `perfiles`.
 
 Cualquier rol puede tener un **equipo asignado**: entonces le aparece el menú **Mi equipo** (saldo y
 mora, estado de cuenta, reportar pago, mis reportes, directiva y delegados). Así un directivo de la
@@ -122,3 +127,16 @@ conexión la primera vez), el reporte pasa marcado "sin lectura automática".
 - Única salida sin cheque: la nota de débito que el banco carga por su cuenta (comisiones), registrada solo por el administrador.
 - La base lo hace cumplir (trigger `validar_chequera`): no se borran cheques, talonarios ni egresos; un egreso nuevo necesita cheque, reversión o nota de débito; monto, beneficiario y número del cheque no se pueden cambiar; las firmas solo las registra el administrador.
 - Auditoría muestra la numeración (saltos), los cheques sin firmar y los anulados con su motivo. La pestaña Chequera muestra el saldo según libros, los cheques en circulación y una conciliación con el saldo del banco.
+
+## Propuestas al equipo: conmuta y cobros fuera del cobro semanal
+- La conmuta ya no se carga directo: la Comisión de Disciplina la **ofrece** (Disciplina → Ofrecer
+  conmuta) y el equipo decide. Tesorería → Por decidir propone otros cobros opcionales (eventos,
+  uniformes), a un equipo o a todos los activos.
+- El delegado ve "Por decidir" en el inicio de su portal y responde Aceptar y cargar / No, gracias. Si
+  el equipo responde en persona, Tesorería o Disciplina registran la respuesta.
+- Solo al aceptar se crea el cargo `of_<id>` (`origen: 'auto'`, `clase` conmuta u opcional) y, si es
+  conmuta, la sanción pasa a `conmutada` y el jugador se habilita. En Supabase lo hace el trigger
+  `aplicar_oferta` (security definer), porque el delegado no escribe movimientos; la política
+  `ofertas_equipo_decidir` solo le deja pasar su propuesta de pendiente a aceptada o rechazada.
+- Una propuesta no se edita: se retira (`anulada`) y se propone otra. Las multas obligatorias del
+  Código de Penas siguen cargándose solas.

@@ -13,6 +13,7 @@ Tres piezas, todas en plan gratuito: **GitHub** (el código), **Supabase** (base
 4. En **Project Settings → API Keys** copiá la **Project URL** y la **publishable key** (`sb_publishable_…`; equivale a la antigua *anon key*).
 5. Para el portal de delegados ejecutá también `supabase/migraciones/2026-12-03_pagos_delegados.sql` (ya incluido en `schema.sql` para proyectos nuevos).
 6. Para la chequera ejecutá `supabase/migraciones/2026-12-11_chequera.sql` (ya incluido en `schema.sql` para proyectos nuevos). Desde ese momento los egresos solo se registran por cheque.
+7. Para un usuario por equipo y las propuestas al equipo (conmuta y cobros opcionales) ejecutá `supabase/migraciones/2026-12-11_equipos_ofertas.sql`. Al final muestra los equipos que hoy tienen más de un usuario activo: dejá una sola cuenta por equipo en Configuración → Usuarios.
 
 ## 2. Conectar la aplicación
 Editá `web/config.js` y pegá los dos valores:
@@ -110,3 +111,6 @@ Supabase guarda copias diarias en el plan gratuito por 7 días. Además, la tabl
   banner del Tablero y tarjeta principal del portal. Sigue al puntero (o al giro del teléfono en
   Android), se detiene con *reducir movimiento* activado y, si la librería no carga, queda el fondo
   plano sin afectar nada. Las tarjetas de indicadores se inclinan al pasar el puntero.
+- Cada módulo abre con su propio encabezado 3D en verde terciopelo y amarillo (`ESCENAS` en
+  `escena3d.js`): monedas y cheque en Tesorería, carnés en Secretaría, trofeo en Competencia, tarjetas
+  y silbato en Disciplina, barras en Reportes, escudo en Auditoría y engranajes en Configuración.
