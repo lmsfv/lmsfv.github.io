@@ -12,6 +12,7 @@ Tres piezas, todas en plan gratuito: **GitHub** (el código), **Supabase** (base
    desactivá *Confirm email* (se puede volver a activar cuando todos tengan cuenta).
 4. En **Project Settings → API Keys** copiá la **Project URL** y la **publishable key** (`sb_publishable_…`; equivale a la antigua *anon key*).
 5. Para el portal de delegados ejecutá también `supabase/migraciones/2026-12-03_pagos_delegados.sql` (ya incluido en `schema.sql` para proyectos nuevos).
+6. Para la chequera ejecutá `supabase/migraciones/2026-12-11_chequera.sql` (ya incluido en `schema.sql` para proyectos nuevos). Desde ese momento los egresos solo se registran por cheque.
 
 ## 2. Conectar la aplicación
 Editá `web/config.js` y pegá los dos valores:

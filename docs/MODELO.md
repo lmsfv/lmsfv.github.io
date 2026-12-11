@@ -11,7 +11,9 @@ La aplicación trabaja con **colecciones de documentos**; en Supabase cada docum
 | `partidos` | calendario y resultados | `jornada`, `fecha`, `hora`, `cancha`, `localId`, `visitaId`, `gl`, `gv`, `estado` |
 | `movimientos` | cuenta corriente de cada equipo: cargos y abonos (recibos, notas de crédito) | `equipoId`, `tipo` (cargo / pago / nc), `concepto`, `monto`, `fecha`, `recibo`, `origen`, `clase` |
 | `sanciones` | expedientes de Disciplina | `catId`, `art`, `jugadorId`, `equipoId`, `partidos`, `cumplidos`, `dias`, `fechaFin`, `estado`, `multa` |
-| `gastos` | egresos de la Liga (cheques, transferencias) | `numero`, `fecha`, `beneficiario`, `concepto`, `monto`, `rubro`, `cheque`, `soporte`, `cai` |
+| `gastos` | comprobantes de egreso; desde la chequera cada uno nace de un cheque (`chequeId`), de su anulación (`reversaDe`, monto negativo) o de una nota de débito del banco (`notaDebito`) | `numero`, `fecha`, `beneficiario`, `concepto`, `monto`, `rubro`, `cheque`, `soporte`, `cai` |
+| `chequeras` | talonarios de cheques del banco | `banco`, `cuenta`, `desde`, `hasta`, `siguiente`, `estado` (activa, espera, agotada, cerrada) |
+| `cheques` | cheques emitidos, únicos por talonario y número | `chequeraId`, `numero`, `fecha`, `beneficiario`, `monto`, `concepto`, `estado`, `gastoId`, `firmas`, `entrega`, `cobro`, `anulacion`, `historial` |
 | `actas` | actas y acuerdos | `fecha`, `tipo`, `texto` |
 | `bitacora` | registro de acciones por día | `entries[]` (ts, uid, accion, detalle) |
 | `contadores` | correlativos de recibos y comprobantes | `n` |
@@ -112,3 +114,11 @@ conexión la primera vez), el reporte pasa marcado "sin lectura automática".
 - **Balance general** a una fecha: Banco/efectivo = saldo inicial (Configuración → Contabilidad) +
   cobros validados − egresos; cuentas por cobrar = saldos en mora; anticipos = saldos a favor;
   patrimonio = fondo social inicial + resultado acumulado.
+
+## Chequera: único medio de egreso
+- El dinero solo sale de la cuenta por cheque. Tesorería emite el cheque desde **Tesorería → Chequera**: la app toma el siguiente número del talonario activo y genera su comprobante de egreso.
+- Estados: por firmar → firmado (dos firmas: Tesorero(a) y Presidente; las registra solo el administrador) → entregado → cobrado. Se puede anular mientras no esté cobrado.
+- Anular no borra: el cheque queda anulado con fecha y motivo y se registra la reversión de su egreso con la fecha de la anulación (los cortes ya cerrados no cambian). Un cheque físico dañado o en blanco se anula con monto cero para que la numeración no tenga saltos.
+- Única salida sin cheque: la nota de débito que el banco carga por su cuenta (comisiones), registrada solo por el administrador.
+- La base lo hace cumplir (trigger `validar_chequera`): no se borran cheques, talonarios ni egresos; un egreso nuevo necesita cheque, reversión o nota de débito; monto, beneficiario y número del cheque no se pueden cambiar; las firmas solo las registra el administrador.
+- Auditoría muestra la numeración (saltos), los cheques sin firmar y los anulados con su motivo. La pestaña Chequera muestra el saldo según libros, los cheques en circulación y una conciliación con el saldo del banco.
