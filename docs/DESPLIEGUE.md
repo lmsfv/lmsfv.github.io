@@ -13,6 +13,7 @@ Tres piezas, todas en plan gratuito: **GitHub** (el código), **Supabase** (base
 4. En **Project Settings → API Keys** copiá la **Project URL** y la **publishable key** (`sb_publishable_…`; equivale a la antigua *anon key*).
 5. Para el portal de delegados ejecutá también `supabase/migraciones/2026-12-03_pagos_delegados.sql` (ya incluido en `schema.sql` para proyectos nuevos).
 6. Para la chequera ejecutá `supabase/migraciones/2026-12-11_chequera.sql` (ya incluido en `schema.sql` para proyectos nuevos). Desde ese momento los egresos solo se registran por cheque.
+Antes de los pasos 6 y 7 en un proyecto que ya está en uso, corré `supabase/migraciones/2026-12-11_respaldo.sql`: copia datos y definiciones al esquema `respaldo`. Para deshacer: volvé a publicar la rama `respaldo-2026-12-11` y corré `2026-12-11_volver_atras.sql`.
 7. Para un usuario por equipo y las propuestas al equipo (conmuta y cobros opcionales) ejecutá `supabase/migraciones/2026-12-11_equipos_ofertas.sql`. Al final muestra los equipos que hoy tienen más de un usuario activo: dejá una sola cuenta por equipo en Configuración → Usuarios.
 
 ## 2. Conectar la aplicación
