@@ -181,7 +181,7 @@ const Store={
     const {data:rows,error:e2}=await this.sb.from('documentos').select('col,id,data');
     if(e2){ toast('No se pudieron leer los datos: '+e2.message,true); }
     COLS.forEach(c=>S[c]={}); (rows||[]).forEach(r=>{ if(S[r.col]) S[r.col][r.id]=r.data; });
-    this.ready=true; updatePills(); renderAll();
+    this.ready=true; recordarUsuario(); updatePills(); renderAll();
     this.sb.channel('documentos').on('postgres_changes',{event:'*',schema:'public',table:'documentos'},payload=>{
       const r=payload.new&&payload.new.col?payload.new:payload.old; if(!r||!S[r.col]) return;
       if(payload.eventType==='DELETE') delete S[r.col][r.id]; else S[r.col][r.id]=payload.new.data;
@@ -558,8 +558,26 @@ function viewsDe(){ const r=Store.rol(); const eq=Store.equipoId()&&S.equipos[St
 let subtab={};
 function currentView(){ const h=(location.hash||'#tablero').slice(1); return viewsDe().some(v=>v[0]===h)?h:'tablero'; }
 function pantallaCompleta(html){ document.body.classList.add('pantalla'); $('#nav').innerHTML=''; const mn=$('#mnav'); if(mn) mn.innerHTML=''; const tt=$('#topTitle'); if(tt) tt.textContent=''; $('#app').innerHTML=`<div class="stage"><div class="stage-3d" id="stage3d"></div><div class="stage-fx"></div><div class="stage-body">${html}</div></div>`; if(window.Escena3D) Escena3D.montar(document.getElementById('stage3d'),{alto:6,lejos:17,balonX:3.6}); }
+const ULTIMO_KEY='lmsfv_ultimo_usuario';
+function recordarUsuario(){ try{ const p=Store.perfil||{}; const eq=p.equipo_id&&S.equipos[p.equipo_id]; const rec={email:Store.email||'',nombre:p.nombre||'',rol:p.rol||'',equipoId:p.equipo_id||'',equipo:eq?(eq.nombre||''):'',corto:eq?(eq.corto||''):'',logo:eq&&eq.logo?eq.logo:'',ts:Date.now()}; localStorage.setItem(ULTIMO_KEY,JSON.stringify(rec)); }catch(e){} }
+function ultimoUsuario(){ try{ const r=JSON.parse(localStorage.getItem(ULTIMO_KEY)||'null'); return r&&r.email?r:null; }catch(e){ return null; } }
+function olvidarUsuario(){ try{ localStorage.removeItem(ULTIMO_KEY); }catch(e){} }
+function crestDe(rec){ if(rec.logo) return `<img src="${rec.logo}" alt="">`; if(!rec.equipo) return `<img src="logo.jpg" alt="">`; const ini=(rec.corto||rec.equipo||'?').replace(/[^A-Za-zÁ-ú0-9 ]/g,'').split(' ').map(w=>w[0]||'').join('').slice(0,3).toUpperCase(); return `<div class="crest">${esc(ini)}</div>`; }
 function renderLogin(){
   updatePills();
+  const u=ultimoUsuario();
+  if(u){
+    const quien=u.equipo?esc(u.equipo):esc(ROLES[u.rol]||u.rol||'');
+    pantallaCompleta(`<div class="login tilt login-user"><div class="login-brand"><img src="logo.jpg" alt=""><div><b>LMSFV Gestión</b><span>Liga Mayor Sampedrana de Fútbol de Veteranos</span></div></div>
+    <div class="quien"><div class="escudo">${crestDe(u)}</div><h2>Hola, ${esc((u.nombre||'').split(' ')[0]||'de nuevo')}</h2><div class="eqn">${quien}</div><div class="mail">${esc(u.email)}</div></div>
+    <form id="fLogin"><input name="email" type="email" value="${esc(u.email)}" autocomplete="username" hidden><label>Contraseña</label><input name="password" type="password" required minlength="6" autocomplete="current-password" autofocus>
+    <div class="actions"><button type="submit" id="btnLogin">Entrar</button><button type="button" class="sec" id="btnOtro">No soy yo</button><button type="button" class="sec" id="btnReset">Olvidé mi contraseña</button></div><p class="small muted" id="loginMsg"></p></form></div>`);
+    bindTilt($('#app')); const f=$('#fLogin'); const msg=t=>{ $('#loginMsg').textContent=t||''; };
+    f.onsubmit=async e=>{ e.preventDefault(); const v=Object.fromEntries(new FormData(f)); msg('Un momento…'); try{ await Store.login(u.email,v.password); }catch(err){ msg(err.message); } };
+    $('#btnOtro').onclick=()=>{ olvidarUsuario(); renderLogin(); };
+    $('#btnReset').onclick=async()=>{ try{ await Store.resetPassword(u.email); }catch(err){ msg(err.message); } };
+    return;
+  }
   pantallaCompleta(`<div class="login tilt"><div class="login-brand"><img src="logo.jpg" alt=""><div><b>LMSFV Gestión</b><span>Liga Mayor Sampedrana de Fútbol de Veteranos</span></div></div><h2>Bienvenido</h2><p class="muted">Ingresá con tu correo. Si es tu primera vez, creá tu cuenta; la Junta Directiva te asigna el rol antes de que puedas ver los datos.</p>
   <form id="fLogin"><label>Correo</label><input name="email" type="email" required autocomplete="username"><label>Contraseña</label><input name="password" type="password" required minlength="6" autocomplete="current-password"><label id="lblNombre" style="display:none">Nombre y cargo (para crear cuenta)</label><input name="nombre" id="inNombre" style="display:none" placeholder="Ej. Mario Guzmán — Secretario">
   <div class="actions"><button type="submit" id="btnLogin">Entrar</button><button type="button" class="sec" id="btnSignup">Crear cuenta</button><button type="button" class="sec" id="btnReset">Olvidé mi contraseña</button></div><p class="small muted" id="loginMsg"></p></form></div>`);

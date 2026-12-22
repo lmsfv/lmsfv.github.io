@@ -271,3 +271,11 @@ body.delegado #top{padding:8px 12px}
 .dp-item.of{border-color:rgba(245,211,75,.45);background:linear-gradient(180deg,rgba(245,211,75,.08),rgba(255,255,255,.03))}
 .dp-of-btn{grid-column:1/-1;display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .dp-of-btn button{flex:1 1 140px}
+
+/* Ingreso con usuario recordado (escudo del equipo) */
+.login-user .quien{display:flex;flex-direction:column;align-items:center;text-align:center;margin:6px 0 10px}
+.login-user .escudo img,.login-user .escudo .crest{width:112px;height:112px;border-radius:50%;object-fit:cover;background:var(--y);color:var(--ydk);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-weight:700;font-size:40px;box-shadow:0 0 0 4px var(--y),0 0 0 9px rgba(245,211,75,.18),0 18px 40px rgba(0,0,0,.45);animation:floatY 5s ease-in-out infinite}
+.login-user .quien h2{margin:14px 0 0;font-size:30px}
+.login-user .quien .eqn{font-family:var(--fh);font-size:16px;letter-spacing:.6px;text-transform:uppercase;color:var(--y);margin-top:2px}
+.login-user .quien .mail{color:var(--mut);font-size:12.5px;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.login-user .escudo img,.login-user .escudo .crest{animation:none!important}}
